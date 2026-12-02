@@ -10,10 +10,12 @@ import httpx
 from app.credibility import credibility_signals
 from app.demo import demo_claims, sample_evidence
 from app.fetcher import BlockedURL, fetch_source, resolve_input
-from app.llm import DeepSeekAdapter
+from app.llm import CourtroomAdapter
 from app.models import (Argument, CaseFile, CaseSummary, Claim, Credibility, FetchResult,
                         JudgeDecision, QuoteResult, RoleResult, Ruling, Source, TrialResult)
 from app.verifier import normalize_with_positions, verify_quote
+
+INVALID_EVIDENCE = 'Model cited a passage not present in its source context; response withheld.'
 
 
 def now() -> str:
@@ -38,8 +40,20 @@ def validate_evidence(result: RoleResult, context: str) -> RoleResult:
         needle, _ = normalize_with_positions(quote)
         if len(needle) < 12 or needle not in normalized:
             return RoleResult(role=result.role, mode='error', attempts=result.attempts,
-                              error='Model cited a passage not present in its source context; response withheld.')
+                              error=INVALID_EVIDENCE)
     return result
+
+
+async def checked_role(adapter: CourtroomAdapter, role: str, payload: dict, context: str) -> RoleResult:
+    result = validate_evidence(await adapter.complete(role, payload), context)
+    if result.error != INVALID_EVIDENCE:
+        return result
+    retry_payload = {**payload, 'validation_feedback': (
+        'A quotation in the first response failed source verification. '
+        'Use your own words without quotation marks and leave evidence_quotes empty.'
+    )}
+    repaired = validate_evidence(await adapter.complete(role, retry_payload), context)
+    return repaired.model_copy(update={'attempts': result.attempts + repaired.attempts})
 
 
 def constrain_ruling(quote: QuoteResult, credibility: Credibility, judge: RoleResult,
@@ -96,7 +110,7 @@ def mock_roles(claim: Claim, quote: QuoteResult, sample: bool) -> tuple[RoleResu
             RoleResult(role='Judge', mode='mock', content=decision))
 
 
-async def try_claim(claim: Claim, source: Source, fetched: FetchResult, adapter: DeepSeekAdapter,
+async def try_claim(claim: Claim, source: Source, fetched: FetchResult, adapter: CourtroomAdapter,
                     sample: bool, mock: bool) -> TrialResult:
     quote = await asyncio.to_thread(verify_quote, claim.quote, fetched)
     credibility = credibility_signals(source)
@@ -111,12 +125,11 @@ async def try_claim(claim: Claim, source: Source, fetched: FetchResult, adapter:
                    'source_context': context, 'context_is_partial': truncated,
                    'sample_snapshot': sample, 'quote_check': quote.model_dump(),
                    'credibility_signals': credibility.model_dump()}
-        prosecutor, defender = await asyncio.gather(adapter.complete('Prosecutor', payload),
-                                                     adapter.complete('Defender', payload))
-        prosecutor, defender = validate_evidence(prosecutor, context), validate_evidence(defender, context)
+        prosecutor, defender = await asyncio.gather(checked_role(adapter, 'Prosecutor', payload, context),
+                                                     checked_role(adapter, 'Defender', payload, context))
         trace.append('Prosecutor and Defender completed; their cited passages checked in code')
         payload['arguments'] = {'prosecutor': prosecutor.model_dump(), 'defender': defender.model_dump()}
-        judge = validate_evidence(await adapter.complete('Judge', payload), context)
+        judge = await checked_role(adapter, 'Judge', payload, context)
         trace.append('Judge weighed arguments; cited passages checked in code')
     ruling = constrain_ruling(quote, credibility, judge, truncated,
                               debate_failed=prosecutor.mode == 'error' or defender.mode == 'error')
@@ -139,7 +152,7 @@ def summarize(case: CaseFile, total: int) -> CaseSummary:
 
 class Courtroom:
     """Bounded, process-local case memory. Cases are cancellable and never posted publicly."""
-    def __init__(self, client: httpx.AsyncClient, adapter: DeepSeekAdapter):
+    def __init__(self, client: httpx.AsyncClient, adapter: CourtroomAdapter):
         self.client = client
         self.adapter = adapter
         self.cases: OrderedDict[str, CaseFile] = OrderedDict()
@@ -154,7 +167,7 @@ class Courtroom:
         mock = force_mock or not self.adapter.configured
         warnings = []
         if mock:
-            warnings.append('MOCK MODE: scripted roles, not live DeepSeek reasoning.')
+            warnings.append('MOCK MODE: scripted roles. No model requests are made.')
         if snapshot:
             warnings.append('SAMPLE SNAPSHOT: bundled excerpt and metadata; no fresh source fetch. NOT FOUND applies only to the checked excerpt.')
         case = CaseFile(id=uuid4().hex, title=title, sample_data=sample,

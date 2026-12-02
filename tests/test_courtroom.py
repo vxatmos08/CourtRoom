@@ -6,16 +6,16 @@ import pytest
 from pydantic import SecretStr
 
 from app.config import Settings
-from app.courtroom import Courtroom, constrain_ruling, try_claim, validate_evidence
+from app.courtroom import Courtroom, checked_role, constrain_ruling, try_claim, validate_evidence
 from app.credibility import credibility_signals
 from app.demo import demo_claims, sample_evidence
-from app.llm import DeepSeekAdapter
+from app.llm import CourtroomAdapter
 from app.models import Argument, FetchStatus, JudgeDecision, RoleResult
 from app.verifier import verify_quote
 
 
 def adapter(configured=False):
-    return DeepSeekAdapter(Settings(_env_file=None, deepseek_api_key=SecretStr('test-not-a-real-key' if configured else '')))
+    return CourtroomAdapter(Settings(_env_file=None, deepseek_api_key=SecretStr('test-not-a-real-key' if configured else '')))
 
 
 def judge(verdict='SUPPORTED'):
@@ -77,6 +77,18 @@ def test_hallucinated_argument_quote_is_withheld():
     assert validated.mode == 'error'
     assert validated.content is None
     assert 'withheld' in validated.error
+
+
+async def test_role_can_repair_invalid_evidence_once():
+    live = adapter(True)
+    invalid = RoleResult(role='Defender', mode='live', attempts=1, content=Argument(
+        argument='The source says "This invented passage was never in the source."'))
+    repaired = RoleResult(role='Defender', mode='live', attempts=1, content=Argument(
+        argument='The supplied passage does not establish the claim.'))
+    live.complete = AsyncMock(side_effect=[invalid, repaired])
+    result = await checked_role(live, 'Defender', {}, 'Actual source text.')
+    assert result.content == repaired.content and result.attempts == 2
+    assert 'validation_feedback' in live.complete.call_args.args[1]
 
 
 @pytest.mark.parametrize('role', ['Defender', 'Judge'])

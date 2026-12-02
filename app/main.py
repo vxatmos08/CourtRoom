@@ -3,13 +3,16 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
-from app.config import Settings
+from app.config import ROOT, Settings
 from app.courtroom import Courtroom
 from app.credibility import credibility_signals
 from app.demo import demo_definition
 from app.fetcher import fetch_source
-from app.llm import DeepSeekAdapter
+from app.export import case_markdown
+from app.llm import CourtroomAdapter
 from app.models import (CaseFile, Credibility, DemoRequest, FetchRequest, FetchResult, SearchRequest, SearchResponse,
                         Source, TrialRequest, VerifyRequest, VerifyResponse)
 from app.search import search_sources
@@ -22,23 +25,31 @@ async def lifespan(app: FastAPI):
     async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=8), trust_env=False,
                                  headers={'User-Agent': 'CourtRoomResearch/0.1'}) as client:
         app.state.client = client
-        app.state.courtroom = Courtroom(client, DeepSeekAdapter(app.state.settings))
+        app.state.courtroom = Courtroom(client, CourtroomAdapter(app.state.settings))
         try:
             yield
         finally:
             await app.state.courtroom.close()
 
 
-app = FastAPI(title='Courtroom Research', version='0.2.0', lifespan=lifespan,
-              description='G2: research tools, code quote verification and a constrained Courtroom. External source text is untrusted evidence.')
+app = FastAPI(title='Courtroom Research', version='0.3.0', lifespan=lifespan,
+              description='Research tools, code quote verification and a constrained Courtroom.')
+app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
+
+
+@app.get('/', include_in_schema=False)
+async def home():
+    return FileResponse(ROOT / 'static' / 'index.html')
 
 
 @app.get('/api/health')
 async def health(request: Request):
     settings = request.app.state.settings
-    return {'status': 'ok', 'milestone': 'G2',
+    return {'status': 'ok', 'milestone': 'G3',
             'tavily_configured': bool(settings.tavily_api_key.get_secret_value()),
             'deepseek_configured': bool(settings.deepseek_api_key.get_secret_value()),
+            'openai_configured': bool(settings.openai_api_key.get_secret_value().strip()),
+            'llm_provider': settings.llm_provider,
             'courtroom_available': True,
             'courtroom_mode': 'live' if request.app.state.courtroom.adapter.configured else 'mock'}
 
@@ -92,6 +103,16 @@ async def get_case(case_id: str, request: Request):
     if case is None:
         raise HTTPException(404, 'Case not found or expired from local memory.')
     return case
+
+
+@app.get('/api/cases/{case_id}/export', response_class=Response)
+async def export_case(case_id: str, request: Request):
+    case = await get_case(case_id, request)
+    if case.status == 'running':
+        raise HTTPException(409, 'Wait for the case to finish or stop it before exporting.')
+    return Response(case_markdown(case), media_type='text/markdown',
+                    headers={'Content-Disposition': f'attachment; filename="courtroom-{case.id}.md"',
+                             'Cache-Control': 'no-store'})
 
 
 @app.delete('/api/cases/{case_id}', response_model=CaseFile)

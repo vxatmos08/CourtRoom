@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121b17">
+  <title>CourtRoom · Citation review</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="/" aria-label="CourtRoom home"><span class="seal" aria-hidden="true">C</span>CourtRoom<span class="punct">.</span></a>
+      <div class="utility"><span id="provider" class="provider">Checking model</span><a href="/docs">API docs</a></div>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">The research courtroom</p>
+        <h1 id="hero-title">Put your citations<br class="wide-break"> on <em>trial.</em></h1>
+        <p class="intro">Give any AI agent a research-ready web, and a courtroom that proves its citations are real.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="demo-button" class="button primary" type="button">Run sample case</button>
+        <p>Four claims. One invented quote. See what holds up.</p>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel intake" aria-labelledby="intake-title">
+        <div class="panel-heading"><p class="eyebrow">Evidence intake</p><h2 id="intake-title">Build a case</h2></div>
+        <div class="tabs" role="tablist" aria-label="Evidence intake">
+          <button id="tab-research" type="button" role="tab" aria-selected="true" aria-controls="research">Research a question</button>
+          <button id="tab-audit" type="button" role="tab" aria-selected="false" aria-controls="audit" tabindex="-1">Audit an answer</button>
+        </div>
+        <section id="research" role="tabpanel" aria-labelledby="tab-research">
+          <form id="search-form">
+            <label for="query">Research question</label>
+            <input id="query" type="search" minlength="3" maxlength="500" required placeholder="How does sleep loss affect attention?">
+            <button id="search-button" type="submit" class="button dark">Find sources</button>
+          </form>
+          <p id="search-status" class="status-text" role="status"></p>
+          <div id="sources" class="source-list"></div>
+          <section id="reader" class="reader" hidden aria-labelledby="reader-title">
+            <h3 id="reader-title">Read source</h3>
+            <p id="reader-status" class="status-text" role="status"></p>
+            <textarea id="reader-text" rows="7" readonly aria-label="Fetched source text" hidden></textarea>
+            <button id="use-passage" type="button" class="button outline" hidden>Use selected passage</button>
+          </section>
+        </section>
+        <section id="audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+          <label for="answer">Paste an answer with quotes and citation links</label>
+          <textarea id="answer" rows="4" maxlength="16000" placeholder='The study reported improved retention: “Participants recalled more words after a full night of sleep.” [Study](https://example.edu/paper)'></textarea>
+          <div class="actions"><button id="extract" class="button outline" type="button">Extract citations</button>
+          <button id="sample-text" class="text-button" type="button">Load sample answer</button></div>
+        </section>
+        <p id="editor-status" class="status-text" role="status"></p>
+        <form id="case-form">
+          <div class="editor-heading"><h3>Claims to review</h3><button id="add-claim" class="text-button" type="button">Add claim</button></div>
+          <div id="claims"></div>
+          <button id="submit-case" class="button dark" type="submit" disabled>Start review</button>
+        </form>
+        <label class="mock-option"><input id="mock" type="checkbox"> Use scripted model responses</label>
+        <p class="meta model-note">Live review sends claims and source excerpts to the configured model provider.</p>
+      </section>
+
+      <section class="panel file" aria-labelledby="file-title">
+        <div class="panel-heading file-heading">
+          <div><p class="eyebrow">Citation review</p><h2 id="file-title">Case file</h2></div>
+          <div class="actions"><button id="stop" type="button" class="button outline" hidden>Stop</button><a id="export" class="button outline" hidden>Download Markdown</a></div>
+        </div>
+        <p id="case-status" class="status-text" role="status" aria-live="polite"></p>
+        <div id="case-body">
+          <div class="empty"><span class="empty-icon" aria-hidden="true">§</span><h3>No case opened yet</h3><p>Run the sample or submit your own claims to see the evidence, arguments, and rulings here.</p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer"><span>CourtRoom Research</span><span>3larpers · RTY Buildathon #2</span></footer>
+</body>
+</html>

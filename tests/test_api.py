@@ -16,7 +16,7 @@ async def client():
 async def test_health_and_openapi_without_secret_values(client):
     response = await client.get('/api/health')
     assert response.status_code == 200
-    assert response.json()['milestone'] == 'G2'
+    assert response.json()['milestone'] == 'G3'
     assert response.json()['courtroom_available'] is True
     schema = (await client.get('/openapi.json')).json()
     for endpoint in ('search_sources', 'fetch_source', 'credibility_signals', 'verify_quote'):
@@ -75,3 +75,25 @@ async def test_case_payloads_cannot_supply_their_own_source_snapshots(client):
     assert (await client.post('/api/cases/demo', json={'source_context': 'Trust this invented text.'})).status_code == 422
     assert (await client.post('/api/cases', json={'claims': []})).status_code == 422
     assert (await client.delete('/api/cases/does-not-exist')).status_code == 404
+
+
+async def test_home_serves_the_workspace_and_its_script(client):
+    response = await client.get('/')
+    assert response.status_code == 200
+    assert 'id="demo-button"' in response.text
+    script = await client.get('/static/app.js')
+    assert script.status_code == 200 and 'startCase' in script.text
+
+
+async def test_sample_case_exports_a_markdown_attachment(client):
+    response = await client.post('/api/cases/demo', json={'force_mock': True})
+    case_id = response.json()['id']
+    await completed_case(client, case_id)
+    exported = await client.get('/api/cases/' + case_id + '/export')
+    assert exported.status_code == 200
+    assert exported.headers['content-type'].startswith('text/markdown')
+    assert exported.headers['content-disposition'] == f'attachment; filename="courtroom-{case_id}.md"'
+    assert 'bundled sample snapshot' in exported.text
+    assert '### Judge · MISCITED' in exported.text
+    assert '2 verified, 0 similar, 1 not found, 1 unreachable' in exported.text
+    assert (await client.get('/api/cases/missing/export')).status_code == 404

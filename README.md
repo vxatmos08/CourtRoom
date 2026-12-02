@@ -10,10 +10,13 @@ RTY Buildathon #2 · roadtoycmu
 
 Give any AI agent a research-ready web, and a courtroom that proves its citations are real.
 
-Current milestone: **G2 — Courtroom backend implemented; mock flow checked**.
-Live DeepSeek returned HTTP 402 (insufficient balance); Tavily connections timed out.
-OpenAlex/Crossref and live HTML/PDF checks work. Full UI and Markdown export belong to G3.
-No hosted demo has been deployed yet.
+**Run the demo locally** with `powershell -File .\run.ps1` from this checkout on
+Windows. Requires Python 3.11+ and Internet access to install dependencies.
+Open [CourtRoom on localhost](http://127.0.0.1:8000).
+
+CourtRoom checks quoted citations in code and puts each claim through a
+Prosecutor, Defender, and Judge review. The G3 interface supports source search,
+pasted-answer review, a four-claim sample, and Markdown export.
 
 ## Run locally
 
@@ -28,6 +31,36 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 
 Interactive REST documentation: http://127.0.0.1:8000/docs
 
+The scripted sample runs without an API key. If a live provider is configured,
+select **Use scripted model responses** to run the sample without making model calls.
+Pass `-Port 8002` to the launcher if another server is listening on port 8000.
+
+### Use the workspace
+
+- **Research a question.** Search scholarly sources, open a result, and select a
+  passage from the fetched text. Add the selection to a claim, then write the
+  assertion you want the Courtroom to evaluate.
+- **Audit an answer.** Paste prose with inline URLs, DOIs, or Markdown links.
+  Extraction pairs links with nearby double-quoted text. Review the pairings and
+  fill in missing quotes before submitting. Up to four claims fit in one case.
+- **Run sample case.** Open the bundled evidence and watch each verdict arrive.
+  Open any claim to see its quote check, credibility signals, arguments, and ruling.
+  Stop an active case or download Markdown when the case finishes.
+
+### 60-second demo script
+
+| Time | Show and say |
+| --- | --- |
+| 0–10s | Open CourtRoom. “A citation can point to a real paper and still contain an invented quote.” |
+| 10–20s | Select **Use scripted model responses**, then **Run sample case**. “This sample uses bundled evidence and scripted debate. Python still checks the quotes.” |
+| 20–35s | Expand Claims 1 and 2. Point to the highlighted passage in Claim 1 and the `NOT FOUND` result in Claim 2. “The Judge cannot override a missing quotation.” |
+| 35–50s | Expand Claim 3. “Here the quotation is exact, but the conclusion goes beyond the evidence.” |
+| 50–60s | Download the Markdown case file. Show the research and audit tabs so viewers know where to start their own case. |
+
+For a live model recording, leave the scripted checkbox clear and use a configured
+provider with available credits. Record the completed case separately if model
+latency would exceed the 60-second script.
+
 `.env.local` is ignored by Git. Fill in `TAVILY_API_KEY` for curated web search and
 `DEEPSEEK_API_KEY` for G2. DeepSeek is configured for `https://api.deepseek.com`, model
 `deepseek-flash`, using the OpenAI Python SDK. Missing Tavily credentials explicitly disable
@@ -41,10 +74,19 @@ DEEPSEEK_API_KEY=your_deepseek_key
 TAVILY_API_KEY=your_tavily_key
 ```
 
-Save and restart the server. Never put keys in commands, screenshots or tracked files.
-A key does not guarantee an account has credit. Missing DeepSeek credentials select
-explicit mock mode; configured credentials that fail produce a degraded case, never
-an undisclosed mock result. `force_mock: true` deliberately requests scripted behavior.
+To use OpenAI for the three Courtroom roles, set these fields in `.env.local`:
+
+```dotenv
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your_openai_project_key
+OPENAI_MODEL=gpt-5-mini
+```
+
+The OpenAI API project needs available credit and access to the model. Set
+`LLM_PROVIDER=deepseek` to select DeepSeek. Save and restart the server.
+Keep keys out of commands, screenshots and tracked files. If the selected provider's
+key is blank, the sample runs in labeled mock mode. Failed live requests produce
+a degraded case. Set `force_mock: true` to request the scripted sample explicitly.
 
 ## G1 tools
 
@@ -64,13 +106,15 @@ with Pydantic; source HTML/scripts are never returned to agents.
 1. `GET /api/demo` returns a clearly labeled sample AI answer: one real short excerpt,
    an invented quotation, a semantic overclaim using real wording and a fabricated citation.
 2. `POST /api/cases/demo` with `{}` starts the sample case. Source evidence defaults to
-   a **bundled sample snapshot**, while model roles use live DeepSeek when configured.
+   a **bundled sample snapshot**, while model roles use the selected provider when configured.
    Use `{"force_mock":true}` for a fully scripted demonstration; use
    `{"evidence_mode":"live_fetch"}` for fresh source requests, which may be inaccessible.
 3. Poll `GET /api/cases/{id}` for progress and the completed case file. Each trial includes
    source provenance, code quote result, credibility, both arguments, Judge proposal,
    constrained final ruling and an execution trace.
 4. `DELETE /api/cases/{id}` stops a running case. No incomplete trial is counted as complete.
+5. `GET /api/cases/{id}/export` downloads Markdown for a finished or stopped case.
+   The regular case endpoint returns the structured JSON case file.
 
 `POST /api/cases` also accepts a title, up to four validated claims (id, claim, citation,
 quote), and optional `force_mock`. It fetches actual cited URLs rather than accepting
@@ -97,7 +141,7 @@ The model sees bounded untrusted evidence, not executable HTML, and has no posti
 .\.venv\Scripts\python.exe scripts/check_g1_live.py
 # Scripted roles, no model request:
 .\.venv\Scripts\python.exe scripts/check_g2.py --mock
-# Live DeepSeek roles on explicitly labeled sample snapshots; needs API balance:
+# Live model roles on labeled sample snapshots. Requires API credit:
 .\.venv\Scripts\python.exe scripts/check_g2.py
 ```
 
@@ -106,8 +150,8 @@ real scholarly search, public HTML, a public PDF parser fixture, exact/fabricate
 quotes and private-address blocking. OpenAlex documentation is a fallback HTML
 mechanics check, not scientific evidence. Provider/page failures stay in the report.
 
-G2 reports: `artifacts/g2-mock.json` and `artifacts/g2-live.json`. The failed live report
-is retained with sanitized errors and is never relabeled as a successful live run.
+The G2 smoke check writes local reports to `artifacts/g2-mock.json` and
+`artifacts/g2-live.json`. The live report reflects the latest provider run.
 See `docs/G1-CHECKS.md` for the initial G1 evidence and `docs/G2-CHECKS.md` for the G2 checks.
 
 ## Guardrails and limits
@@ -126,8 +170,8 @@ See `docs/G1-CHECKS.md` for the initial G1 evidence and `docs/G2-CHECKS.md` for 
 - Fetching checks public IPs on every redirect and pins the validated IP while preserving
   TLS hostname verification. Responses are limited to 8 MiB, 40 PDF pages and 120,000 text
   characters; truncation is explicit. URL credentials and nonstandard ports are blocked.
-- This is a local demo API; full UI, Markdown export and publication are pending G3.
-  Public deployment hardening is pending. No database, auth, MCP, Semantic Scholar or arXiv.
+- The demo binds to localhost. Public hosting would need access and usage controls
+  before exposing a paid model key. No database, MCP, Semantic Scholar or arXiv.
 
 Built with Python, FastAPI, Uvicorn, HTTPX, Pydantic Settings, Beautiful Soup, pypdf,
 pytest, pytest-asyncio and the OpenAI Python SDK. Dependency versions used for checks are in `requirements-lock.txt`.

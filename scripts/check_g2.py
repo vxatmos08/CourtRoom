@@ -1,4 +1,4 @@
-"""Explicit local REST smoke check. --mock never calls DeepSeek."""
+"""Explicit local REST smoke check. --mock uses scripted roles."""
 import argparse
 import json
 import time
@@ -11,11 +11,15 @@ import httpx
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mock', action='store_true')
+    parser.add_argument('--base-url', default='http://127.0.0.1:8000')
     args = parser.parse_args()
-    with httpx.Client(base_url='http://127.0.0.1:8000', timeout=30, trust_env=False) as client:
+    with httpx.Client(base_url=args.base_url, timeout=30, trust_env=False) as client:
         health = client.get('/api/health')
         health.raise_for_status()
-        assert health.json()['milestone'] == 'G2'
+        assert health.json()['courtroom_available']
+        provider = health.json()['llm_provider']
+        if not args.mock and health.json()['courtroom_mode'] != 'live':
+            parser.exit(1, f'Configure a key for {provider} before running a live check.\n')
         definition = client.get('/api/demo')
         definition.raise_for_status()
         assert definition.json()['sample_data'] is True
@@ -54,7 +58,7 @@ def main():
         assert case['trials'][1]['ruling']['verdict'] == 'MISCITED'
         assert case['trials'][2]['ruling']['verdict'] == 'UNSUPPORTED'
         assert case['trials'][3]['ruling']['verdict'] == 'UNSUPPORTED'
-        print('G2 checks passed (' + ('scripted mock' if args.mock else 'live DeepSeek on sample snapshots') + ').', flush=True)
+        print('G2 checks passed (' + ('scripted mock' if args.mock else f'live {provider} on sample snapshots') + ').', flush=True)
 
 
 if __name__ == '__main__':

@@ -1,8 +1,16 @@
 # G2: Courtroom checkpoint
 
-Implemented locally. Scripted mock verification passes. Live model verification is
-blocked by DeepSeek HTTP 402, documented by DeepSeek as insufficient API balance.
-G3 has not started.
+Implemented locally. The scripted mock and live OpenAI sample runs passed.
+The earlier DeepSeek attempt returned HTTP 402 (insufficient API balance).
+The G3 workspace and demo instructions are documented in the README.
+
+## Live OpenAI verification
+
+Run `scripts/check_g2.py` against the running API with OpenAI selected and funded.
+The `gpt-5-mini` run completed all four trials using the bundled sample evidence.
+It returned one SUPPORTED, one MISCITED and two UNSUPPORTED rulings.
+An evidence repair asks the model to restate its argument when a quoted passage
+fails verification. The final regression run passed 87 tests.
 
 ## G1 follow-up
 
@@ -79,8 +87,8 @@ and code guardrails still ran. The narrow supported sample claim remained semant
 unassessed, with an UNSUPPORTED ruling and zero confidence. No rejected model request
 was replaced by a mock argument. User action: add API credit, then retry live checks.
 
-Raw local reports (ignored): `artifacts/g2-live.json`, `artifacts/g2-mock.json`,
-`artifacts/g1-live.json`. They contain evidence/results and sanitized errors, not keys.
+Raw local reports (ignored): `artifacts/g2-live.json` (latest model run),
+`artifacts/g2-mock.json`, and `artifacts/g1-live.json`.
 
 ## Runtime and limitations
 
@@ -90,8 +98,7 @@ Raw local reports (ignored): `artifacts/g2-live.json`, `artifacts/g2-mock.json`,
 - `DELETE /api/cases/{id}` stops work; restarting the server clears all case memory.
 - Custom cases fetch live cited sources; unsourced metadata stays unknown. No arbitrary
   user-provided source snapshot can bypass the fetcher.
-- G3 still needs the static UI, research/pasted-answer journey, Markdown export and demo script.
-- Live model quality and fairness are not validated while account balance blocks inference.
+- The live sample checks four rulings. Model quality and fairness across broader inputs remain untested.
 - No public deployment or GitHub push is claimed for this local checkpoint.
 
 Official references:
