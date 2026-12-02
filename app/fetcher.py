@@ -53,7 +53,8 @@ async def validate_public_url(url: str) -> str:
         raise httpx.ConnectTimeout('DNS lookup timed out.') from None
     except socket.gaierror:
         raise httpx.ConnectError('DNS lookup failed.') from None
-    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
+    ips = [ipaddress.ip_address(item[4][0]) for item in addresses]
+    if not ips or any(not ip.is_global or ip.is_multicast for ip in ips):
         raise BlockedURL('Private, loopback, reserved and link-local addresses are blocked.')
     # Connect to the validated IP, not a second DNS lookup that could rebind privately.
     addresses.sort(key=lambda item: ipaddress.ip_address(item[4][0]).version)
@@ -82,6 +83,14 @@ def extract_document(data: bytes, content_type: str) -> tuple[str, str | None, b
 
 
 async def fetch_source(value: str, client: httpx.AsyncClient) -> FetchResult:
+    try:
+        return await asyncio.wait_for(_fetch_source(value, client), timeout=20)
+    except TimeoutError:
+        return FetchResult(requested=value, url=value, status=FetchStatus.UNREACHABLE,
+                           detail='Source exceeded the total fetch time limit.')
+
+
+async def _fetch_source(value: str, client: httpx.AsyncClient) -> FetchResult:
     current = value
     base = dict(requested=value, url=value)
     try:

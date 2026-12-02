@@ -165,6 +165,20 @@ class Courtroom:
             removable = next(key for key, value in self.cases.items() if value.status != 'running')
             self.cases.pop(removable)
         mock = force_mock or not self.adapter.configured
+        case = self._new_case(title, claims, sample, snapshot, mock)
+        self.cases[case.id] = case
+        task = asyncio.create_task(self._run(case, claims, snapshot, mock))
+        self.tasks[case.id] = task
+        task.add_done_callback(lambda _: self.tasks.pop(case.id, None))
+        return case
+
+    async def run_hosted(self, title: str, claims: list[Claim], sample: bool, snapshot: bool) -> CaseFile:
+        case = self._new_case(title, claims, sample, snapshot, mock=True)
+        await self._run(case, claims, snapshot, mock=True)
+        return case
+
+    @staticmethod
+    def _new_case(title: str, claims: list[Claim], sample: bool, snapshot: bool, mock: bool) -> CaseFile:
         warnings = []
         if mock:
             warnings.append('MOCK MODE: scripted roles. No model requests are made.')
@@ -174,10 +188,6 @@ class Courtroom:
                         evidence_origin='sample_snapshot' if snapshot else 'live_fetch',
                         mode='mock' if mock else 'live', created_at=now(), warnings=warnings,
                         summary=CaseSummary(total=len(claims)))
-        self.cases[case.id] = case
-        task = asyncio.create_task(self._run(case, claims, snapshot, mock))
-        self.tasks[case.id] = task
-        task.add_done_callback(lambda _: self.tasks.pop(case.id, None))
         return case
 
     def submit_demo(self, force_mock: bool, snapshot: bool) -> CaseFile:

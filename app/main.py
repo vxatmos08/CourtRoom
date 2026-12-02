@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 
 import httpx
@@ -9,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import ROOT, Settings
 from app.courtroom import Courtroom
 from app.credibility import credibility_signals
-from app.demo import demo_definition
+from app.demo import demo_claims, demo_definition
 from app.fetcher import fetch_source
 from app.export import case_markdown
 from app.llm import CourtroomAdapter
@@ -21,7 +22,12 @@ from app.verifier import verify_quote
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.settings = Settings()
+    app.state.hosted_demo = os.getenv('VERCEL') == '1' or os.getenv('COURTROOM_PUBLIC_DEMO') == '1'
+    app.state.settings = (
+        Settings(_env_file=None, openai_api_key='', deepseek_api_key='',
+                 tavily_api_key='', openalex_api_key='')
+        if app.state.hosted_demo else Settings()
+    )
     async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=8), trust_env=False,
                                  headers={'User-Agent': 'CourtRoomResearch/0.1'}) as client:
         app.state.client = client
@@ -50,6 +56,7 @@ async def health(request: Request):
             'deepseek_configured': bool(settings.deepseek_api_key.get_secret_value()),
             'openai_configured': bool(settings.openai_api_key.get_secret_value().strip()),
             'llm_provider': settings.llm_provider,
+            'hosted_demo': request.app.state.hosted_demo,
             'courtroom_available': True,
             'courtroom_mode': 'live' if request.app.state.courtroom.adapter.configured else 'mock'}
 
@@ -83,18 +90,31 @@ async def demo():
 
 @app.post('/api/cases/demo', response_model=CaseFile, status_code=202)
 async def run_demo(body: DemoRequest, request: Request):
+    courtroom = request.app.state.courtroom
+    snapshot = body.evidence_mode == 'sample_snapshot'
+    if request.app.state.hosted_demo:
+        return await finish_hosted_case(courtroom, 'Can we trust a published claim? (sample)', demo_claims(), True, snapshot)
     try:
-        return request.app.state.courtroom.submit_demo(body.force_mock, body.evidence_mode == 'sample_snapshot')
+        return courtroom.submit_demo(body.force_mock, snapshot)
     except RuntimeError as exc:
         raise HTTPException(429, str(exc)) from None
 
 
 @app.post('/api/cases', response_model=CaseFile, status_code=202)
 async def run_case(body: TrialRequest, request: Request):
+    courtroom = request.app.state.courtroom
+    if request.app.state.hosted_demo:
+        return await finish_hosted_case(courtroom, body.title, body.claims, False, False)
     try:
-        return request.app.state.courtroom.submit(body.title, body.claims, False, False, body.force_mock)
+        return courtroom.submit(body.title, body.claims, False, False, body.force_mock)
     except RuntimeError as exc:
         raise HTTPException(429, str(exc)) from None
+
+
+async def finish_hosted_case(courtroom, title, claims, sample, snapshot):
+    case = await courtroom.run_hosted(title, claims, sample, snapshot)
+    case.markdown = case_markdown(case)
+    return case
 
 
 @app.get('/api/cases/{case_id}', response_model=CaseFile)

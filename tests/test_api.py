@@ -97,3 +97,19 @@ async def test_sample_case_exports_a_markdown_attachment(client):
     assert '### Judge · MISCITED' in exported.text
     assert '2 verified, 0 similar, 1 not found, 1 unreachable' in exported.text
     assert (await client.get('/api/cases/missing/export')).status_code == 404
+
+
+async def test_vercel_sample_returns_a_finished_case_without_process_storage(monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    monkeypatch.setenv('OPENAI_API_KEY', 'unused-test-key')
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as browser:
+            health = (await browser.get('/api/health')).json()
+            assert health['hosted_demo'] and not health['openai_configured']
+            response = await browser.post('/api/cases/demo', json={})
+            assert response.status_code == 202
+            case = response.json()
+            assert case['status'] == 'complete' and case['mode'] == 'mock'
+            assert case['summary']['completed'] == 4
+            assert '### Judge · MISCITED' in case['markdown']
+            assert (await browser.get('/api/cases/' + case['id'])).status_code == 404

@@ -170,8 +170,10 @@ See `docs/G1-CHECKS.md` for the initial G1 evidence and `docs/G2-CHECKS.md` for 
 - Fetching checks public IPs on every redirect and pins the validated IP while preserving
   TLS hostname verification. Responses are limited to 8 MiB, 40 PDF pages and 120,000 text
   characters; truncation is explicit. URL credentials and nonstandard ports are blocked.
-- The demo binds to localhost. Public hosting would need access and usage controls
-  before exposing a paid model key. No database, MCP, Semantic Scholar or arXiv.
+- The Vercel demo runs cases within the request and returns Markdown with the
+  result. It uses scripted arguments, live public-source tools and Python quote
+  checks. The local version supports live model calls and polling with cancellation.
+- No database, MCP, Semantic Scholar or arXiv.
 
 Built with Python, FastAPI, Uvicorn, HTTPX, Pydantic Settings, Beautiful Soup, pypdf,
 pytest, pytest-asyncio and the OpenAI Python SDK. Dependency versions used for checks are in `requirements-lock.txt`.

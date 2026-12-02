@@ -187,6 +187,7 @@ class CaseFile(BaseModel):
     summary: CaseSummary = Field(default_factory=CaseSummary)
     warnings: list[str] = Field(default_factory=list)
     error: str | None = None
+    markdown: str | None = None
 
 
 class DemoRequest(InputModel):

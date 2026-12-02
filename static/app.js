@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { active: null, busy: false, citation: null, readVersion: 0, nextClaim: 0 };
+const state = { active: null, busy: false, citation: null, readVersion: 0, nextClaim: 0, reportUrl: null };
 let sample = null;
 
 function node(tag, text, className) {
@@ -316,9 +316,13 @@ function renderCase(caseFile) {
   if ($('case-status').textContent !== progress) status('case-status', progress, caseFile.status === 'error');
   $('stop').hidden = ending;
   $('export').hidden = !ending;
-  $('export').href = '/api/cases/' + caseFile.id + '/export';
   const revision = [caseFile.id, caseFile.status, caseFile.mode, summary.completed].join(':');
   if (current.dataset.revision === revision) return;
+  if (state.reportUrl) URL.revokeObjectURL(state.reportUrl);
+  state.reportUrl = caseFile.markdown
+    ? URL.createObjectURL(new Blob([caseFile.markdown], { type: 'text/markdown' })) : null;
+  $('export').href = state.reportUrl || '/api/cases/' + caseFile.id + '/export';
+  $('export').download = 'courtroom-' + caseFile.id + '.md';
   current.dataset.revision = revision;
   const open = new Map(Array.from(current.querySelectorAll('.trial'), trial => [trial.dataset.trial, trial.open]));
   current.replaceChildren(node('h3', caseFile.title));
@@ -349,6 +353,7 @@ async function startCase(path, data) {
     const created = await api(path, 'POST', data);
     state.active = created.id;
     renderCase(created);
+    if (created.status !== 'running') return;
     let failures = 0;
     while (state.active === created.id) {
       await new Promise(resolve => setTimeout(resolve, 850));
@@ -412,6 +417,12 @@ $('stop').addEventListener('click', async () => {
 api('/api/health').then(health => {
   const provider = health.llm_provider === 'openai' ? 'OpenAI' : 'DeepSeek';
   $('provider').textContent = health.courtroom_mode === 'live' ? provider + ' configured' : 'Scripted mode';
+  if (health.hosted_demo) {
+    $('mock').checked = true;
+    $('mock').disabled = true;
+    document.querySelector('.model-note').textContent =
+      'The public demo uses scripted arguments. Source fetching and quote checks run in code.';
+  }
 }).catch(() => {
   $('provider').textContent = 'API unreachable';
 });
