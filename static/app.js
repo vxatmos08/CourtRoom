@@ -22,7 +22,12 @@ async function api(path, method = 'GET', data, signal) {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(data);
   }
-  const response = await fetch(path, options);
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error('Could not reach CourtRoom. Try again.');
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     if (Array.isArray(body.detail)) {
