@@ -6,3 +6,4 @@ beautifulsoup4>=4.13,<5
 pypdf>=6,<7
 pytest>=8,<10
 pytest-asyncio>=1,<2
+openai>=2,<3

@@ -33,7 +33,7 @@ def credibility_signals(source: Source) -> Credibility:
         reasons.append('Domain is in the curated research allowlist.')
     if source.doi:
         score += 10
-        reasons.append('DOI supplied by registry metadata.')
+        reasons.append('DOI recorded in supplied metadata; this score does not independently verify registration.')
     if source.venue:
         score += 10
         reasons.append('Publication venue is recorded.')

@@ -60,6 +60,9 @@ def main():
     assert report['quote_checks']['fabricated_passage']['verdict'] == 'NOT FOUND'
     assert report['pdf_parser_smoke_test']['status'] == 'OK'
     assert report['private_url'] == 'BLOCKED'
+    failed = {name: state for name, state in report['search']['providers'].items()
+              if state != 'ok' and not state.startswith('not configured')}
+    assert not failed, 'Configured search provider failed; inspect provider status in the saved report.'
 
 
 if __name__ == '__main__':
