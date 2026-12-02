@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const state = { active: null, busy: false, citation: null, readVersion: 0, nextClaim: 0, reportUrl: null };
 let sample = null;
+let lastSource = null;
+let retryCase = null;
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -14,8 +16,8 @@ function status(id, message, error = false) {
   $(id).classList.toggle('error', error);
 }
 
-async function api(path, method = 'GET', data) {
-  const options = { method };
+async function api(path, method = 'GET', data, signal) {
+  const options = { method, signal };
   if (data !== undefined) {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(data);
@@ -57,6 +59,12 @@ function activateTab(id) {
     $($(tab).getAttribute('aria-controls')).hidden = !enabled;
   }
 }
+$('audit-link').addEventListener('click', event => {
+  event.preventDefault();
+  activateTab('tab-audit');
+  $('intake').scrollIntoView({ block: 'start' });
+  $('tab-audit').focus({ preventScroll: true });
+});
 for (const [index, tab] of tabs.entries()) {
   $(tab).addEventListener('click', () => activateTab(tab));
   $(tab).addEventListener('keydown', event => {
@@ -69,11 +77,16 @@ for (const [index, tab] of tabs.entries()) {
 }
 
 function updateButtons() {
-  $('submit-case').disabled = state.busy || !$('claims').children.length;
+  const count = $('claims').children.length;
+  $('submit-case').disabled = state.busy || !count;
   $('demo-button').disabled = state.busy;
-  $('add-claim').disabled = $('claims').children.length >= 4;
+  if ($('empty-demo-button')) $('empty-demo-button').disabled = state.busy;
+  $('add-claim').disabled = count >= 4;
+  $('review-help').textContent = state.busy ? 'A case is running.' : count ? '' : 'Add a claim to start.';
+  $('review-help').hidden = !$('review-help').textContent;
   for (const [index, row] of Array.from($('claims').children).entries()) {
     row.querySelector('legend').textContent = 'Claim ' + (index + 1);
+    row.querySelector('button').setAttribute('aria-label', 'Remove claim ' + (index + 1));
   }
 }
 
@@ -107,9 +120,10 @@ function addClaim(values = {}, focus = false) {
   const remove = node('button', 'Remove claim', 'text-button');
   remove.type = 'button';
   remove.addEventListener('click', () => {
+    const nextRow = row.nextElementSibling || row.previousElementSibling;
     row.remove();
     updateButtons();
-    $('add-claim').focus();
+    (nextRow?.querySelector('button') || $('add-claim')).focus();
   });
   row.append(remove);
   $('claims').append(row);
@@ -192,6 +206,7 @@ function credibilityDetails(credibility) {
 $('search-form').addEventListener('submit', async event => {
   event.preventDefault();
   $('search-button').disabled = true;
+  $('search-retry').hidden = true;
   $('sources').replaceChildren();
   $('reader').hidden = true;
   ++state.readVersion;
@@ -199,6 +214,7 @@ $('search-form').addEventListener('submit', async event => {
   try {
     const data = await api('/api/search_sources', 'POST', { query: $('query').value.trim(), limit: 5 });
     const unavailable = data.warnings.filter(warning => !warning.includes('not configured'));
+    if (!data.sources.length && unavailable.length) $('search-retry').hidden = false;
     status('search-status', (data.sources.length ? data.sources.length + ' ranked sources.' :
       'No sources found. Try a more specific question.') + (unavailable.length ? ' ' + unavailable.join(' · ') : ''));
     for (const {source, credibility} of data.sources) {
@@ -214,18 +230,25 @@ $('search-form').addEventListener('submit', async event => {
     }
   } catch (error) {
     status('search-status', error.message, true);
+    $('search-retry').hidden = false;
   } finally {
     $('search-button').disabled = false;
   }
 });
+$('search-retry').addEventListener('click', () => $('search-form').requestSubmit());
+$('reader-retry').addEventListener('click', () => {
+  if (lastSource) readSource(lastSource);
+});
 
 async function readSource(source) {
+  lastSource = source;
   const version = ++state.readVersion;
   $('reader').hidden = false;
   $('reader-title').textContent = source.title;
   $('reader-text').hidden = true;
   $('reader-text').value = '';
   $('use-passage').hidden = true;
+  $('reader-retry').hidden = true;
   status('reader-status', 'Fetching readable source text…');
   $('reader').scrollIntoView({ block: 'nearest' });
   try {
@@ -233,6 +256,7 @@ async function readSource(source) {
     if (state.readVersion !== version) return;
     if (result.status !== 'OK') {
       status('reader-status', result.status.replaceAll('_', ' ') + ' · ' + result.detail, true);
+      $('reader-retry').hidden = result.status !== 'UNREACHABLE';
       return;
     }
     state.citation = source.url;
@@ -242,7 +266,10 @@ async function readSource(source) {
     status('reader-status', 'Select a passage below, then add it to a claim.' +
       (result.truncated ? ' Source text was truncated.' : ''));
   } catch (error) {
-    if (state.readVersion === version) status('reader-status', error.message, true);
+    if (state.readVersion === version) {
+      status('reader-status', error.message, true);
+      $('reader-retry').hidden = false;
+    }
   }
 }
 
@@ -256,53 +283,110 @@ $('use-passage').addEventListener('click', () => {
   addClaim({ citation: state.citation, quote: selection.slice(0, 2000) }, true);
 });
 
-function badge(verdict) {
-  const theme = ['SUPPORTED', 'VERIFIED'].includes(verdict) ? 'good' :
-    ['PARAPHRASED', 'PARTIALLY SUPPORTED'].includes(verdict) ? 'warn' : 'bad';
-  return node('span', verdict, 'badge ' + theme);
+const signs = { good: '✓', bad: '×', warn: '?' };
+
+function icon(theme) {
+  const sign = node('span', signs[theme], 'check-icon ' + theme);
+  sign.setAttribute('aria-hidden', 'true');
+  return sign;
 }
 
-function trialCard(trial, index, open) {
-  const card = node('details', undefined, 'trial');
-  card.dataset.trial = trial.claim.id;
-  card.open = open;
-  const summary = node('summary');
-  summary.append(node('span', 'Claim ' + (index + 1), 'trial-title'), badge(trial.ruling.verdict));
-  const claim = node('p', trial.claim.claim);
-  const evidence = node('section', undefined, 'trial-section');
-  evidence.append(node('h3', 'Source and quote check'),
-    safeLink(trial.claim.citation, trial.source.title),
-    node('p', 'Fetch status: ' + trial.fetched.status.replaceAll('_', ' '), 'meta'),
-    credibilityDetails(trial.credibility), node('p', 'Submitted quote: ' + trial.claim.quote),
-    badge(trial.quote_check.verdict), node('p', trial.quote_check.explanation, 'meta'));
+function badge(label, theme) {
+  const chip = node('span', undefined, 'badge ' + theme);
+  chip.append(icon(theme), label);
+  return chip;
+}
+
+function sourceAddress(trial) {
+  const value = trial.fetched.url || trial.claim.citation;
+  try {
+    const url = new URL(/^10\.\d+\//.test(value) ? 'https://doi.org/' + value : value);
+    return { url: url.href, label: url.hostname || value };
+  } catch {
+    return { url: '', label: value };
+  }
+}
+
+function trialCard(trial, index, batchIndex) {
   const check = trial.quote_check;
+  const ruling = trial.ruling;
+  const missing = check.verdict === 'NOT FOUND';
+  const unreachable = check.verdict === 'SOURCE UNREACHABLE';
+  const unsure = unreachable || ruling.basis === 'unavailable' ||
+    ruling.verdict === 'PARTIALLY SUPPORTED';
+  const theme = unsure ? 'warn' : ruling.verdict === 'SUPPORTED' ? 'good' : 'bad';
+  const card = node('article', undefined, 'trial' + (missing ? ' invented' : ''));
+  card.style.setProperty('--delay', (batchIndex * 150) + 'ms');
+  const heading = node('header', undefined, 'trial-heading');
+  const title = node('h4', trial.claim.claim, 'trial-title');
+  title.id = 'reviewed-claim-' + (index + 1);
+  card.setAttribute('aria-labelledby', title.id);
+  heading.append(node('p', 'Claim ' + (index + 1), 'claim-number'),
+    badge(theme === 'good' ? 'Upheld' : theme === 'bad' ? 'Rejected' : 'Unverifiable', theme), title);
+  const evidence = node('section', undefined, 'trial-section');
+  const source = sourceAddress(trial);
+  const sourceLink = safeLink(source.url, source.label);
+  sourceLink.className = 'source-link';
+  if (sourceLink.tagName === 'A') sourceLink.title = trial.source.title;
+  evidence.append(node('h5', 'Evidence'), sourceLink);
+  if (trial.source.title !== source.label) evidence.append(node('p', trial.source.title, 'meta'));
+  const citation = node('blockquote', undefined, 'quote');
+  citation.setAttribute('aria-label', 'Submitted quote');
+  citation.append(trial.claim.quote);
+  evidence.append(citation);
+  const checks = node('ol', undefined, 'check-line');
+  checks.setAttribute('aria-label', 'Evidence checks');
+  const bundled = trial.evidence_origin === 'sample_snapshot';
+  const quoteFound = check.verdict === 'VERIFIED';
+  const fetchStatus = trial.fetched.status;
+  const readable = fetchStatus === 'OK';
+  const checksData = [
+    ['URL loads', bundled ? 'warn' : readable ? 'good' : 'warn',
+      bundled ? 'Bundled evidence' : readable ? 'Loaded' : fetchStatus.replaceAll('_', ' ').toLowerCase()],
+    ['Quote on page', quoteFound ? 'good' : missing ? 'bad' : 'warn',
+      quoteFound ? 'Exact match' : missing ? 'Not found' : unreachable ? 'Could not check' : 'Similar wording'],
+    ['Supports claim', theme, theme === 'good' ? 'Supported' : theme === 'bad' ? 'Rejected' :
+      ruling.verdict === 'PARTIALLY SUPPORTED' ? 'Partly supported' : 'Could not verify'],
+  ];
+  for (const [label, color, outcome] of checksData) {
+    const step = node('li');
+    step.append(icon(color), node('span', label), node('strong', outcome));
+    checks.append(step);
+  }
+  evidence.append(checks);
+  if (missing) {
+    const reason = node('p', 'Quote not found on the page.', 'quote-reason');
+    if (bundled) reason.append(' Checked against the bundled excerpt.');
+    evidence.append(reason);
+  }
   if (check.matched_passage !== null) {
-    // The API uses Python code point offsets. Array.from also counts Unicode code points.
     const context = Array.from(trial.fetched.text);
-    const passage = node('blockquote');
+    const passage = node('blockquote', undefined, 'quote');
     passage.append(context.slice(Math.max(0, check.start - 65), check.start).join(''),
       node('mark', check.matched_passage), context.slice(check.end, check.end + 65).join(''));
-    evidence.append(passage, node('p', 'Characters ' + check.start + '–' + check.end + ' (end excluded)', 'meta'));
+    const match = node('details', undefined, 'details');
+    match.append(node('summary', 'Matched passage'), passage, node('p', check.explanation, 'meta'),
+      node('p', 'Characters ' + check.start + '–' + check.end + ' (end excluded)', 'meta'));
+    evidence.append(match);
   }
-  const roles = node('section', undefined, 'trial-section');
-  roles.append(node('h3', 'Arguments'));
+  evidence.append(credibilityDetails(trial.credibility));
+  const roles = node('details', undefined, 'details trial-section');
+  roles.append(node('summary', 'Prosecution and defense'));
   for (const role of [trial.prosecutor, trial.defender]) {
-    const paragraph = node('p');
-    paragraph.append(node('strong', role.role + ' · ' + role.mode + ': '),
-      role.content?.argument || role.error || 'Unavailable');
-    roles.append(paragraph);
+    roles.append(node('h5', role.role === 'Prosecutor' ? 'Prosecution' : 'Defense'),
+      node('p', role.content?.argument || role.error || 'Unavailable'));
   }
-  const ruling = node('section', undefined, 'trial-section ruling');
-  ruling.append(node('h3', 'Judge’s ruling'), node('p', trial.ruling.ruling),
-    node('p', 'Confidence: ' + Math.round(trial.ruling.confidence * 100) + '% · ' +
-      trial.ruling.basis.replaceAll('_', ' '), 'meta'));
-  for (const guard of trial.ruling.guardrails) ruling.append(node('p', guard, 'meta'));
+  const judgment = node('section', undefined, 'trial-section ruling');
+  judgment.append(node('h5', 'Ruling'), node('p', ruling.ruling),
+    node('p', ruling.verdict + ' · ' + Math.round(ruling.confidence * 100) + '% confidence · ' +
+      ruling.basis.replaceAll('_', ' '), 'meta'));
+  for (const guard of ruling.guardrails) judgment.append(node('p', guard, 'meta'));
   const trace = node('details', undefined, 'details meta');
   trace.append(node('summary', 'Review trace'));
   const steps = node('ol');
   for (const step of trial.trace) steps.append(node('li', step));
   trace.append(steps);
-  card.append(summary, claim, evidence, roles, ruling, trace);
+  card.append(heading, evidence, roles, judgment, trace);
   return card;
 }
 
@@ -314,6 +398,9 @@ function renderCase(caseFile) {
   const progress = summary.completed + ' of ' + summary.total + ' claims reviewed · ' +
     caseFile.status + ' · ' + caseFile.mode + ' model · ' + evidence;
   if ($('case-status').textContent !== progress) status('case-status', progress, caseFile.status === 'error');
+  const stage = caseFile.status === 'complete' ? 3 :
+    summary.completed > 0 ? (summary.completed >= summary.total / 2 ? 2 : 1) : 0;
+  paintProgress(stage, ending);
   $('stop').hidden = ending;
   $('export').hidden = !ending;
   const revision = [caseFile.id, caseFile.status, caseFile.mode, summary.completed].join(':');
@@ -324,9 +411,13 @@ function renderCase(caseFile) {
   $('export').href = state.reportUrl || '/api/cases/' + caseFile.id + '/export';
   $('export').download = 'courtroom-' + caseFile.id + '.md';
   current.dataset.revision = revision;
-  const open = new Map(Array.from(current.querySelectorAll('.trial'), trial => [trial.dataset.trial, trial.open]));
-  current.replaceChildren(node('h3', caseFile.title));
-  const stats = node('div', undefined, 'stats');
+  if (current.dataset.case !== caseFile.id) {
+    current.dataset.case = caseFile.id;
+    current.replaceChildren(node('h3', caseFile.title, 'case-title'), node('div', undefined, 'stats'),
+      node('div', undefined, 'case-notices'), node('div', undefined, 'trial-list'));
+  }
+  const stats = current.querySelector('.stats');
+  stats.replaceChildren();
   for (const [label, count] of [
     ['Verified', summary.verified], ['Similar', summary.paraphrased],
     ['Missing', summary.not_found], ['Unreachable', summary.source_unreachable],
@@ -335,42 +426,79 @@ function renderCase(caseFile) {
     stat.append(node('strong', count), label);
     stats.append(stat);
   }
-  current.append(stats);
-  for (const warning of caseFile.warnings) current.append(node('p', warning, 'meta'));
-  if (caseFile.error) current.append(node('p', caseFile.error, 'status-text error'));
-  for (const [index, trial] of caseFile.trials.entries()) {
-    current.append(trialCard(trial, index, open.get(trial.claim.id) ?? index === 0));
+  const notices = current.querySelector('.case-notices');
+  notices.replaceChildren(...caseFile.warnings.map(warning => node('p', warning, 'meta')));
+  if (caseFile.error) notices.append(node('p', caseFile.error, 'status-text error'));
+  const trials = current.querySelector('.trial-list');
+  const shownCount = trials.children.length;
+  for (const [batchIndex, trial] of caseFile.trials.slice(shownCount).entries()) {
+    trials.append(trialCard(trial, shownCount + batchIndex, batchIndex));
+  }
+}
+
+function paintProgress(stage, ended = false) {
+  $('case-progress').hidden = false;
+  for (const [index, item] of Array.from($('case-progress').children).entries()) {
+    item.classList.toggle('done', index < stage);
+    if (index === stage && !ended) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  }
+}
+
+function offerRetry(callback) {
+  retryCase = callback;
+  $('case-retry').hidden = !callback;
+}
+
+async function pollCase(id, restart) {
+  let failures = 0;
+  while (state.active === id) {
+    await new Promise(resolve => setTimeout(resolve, 850));
+    if (state.active !== id) return;
+    let result;
+    try {
+      result = await api('/api/cases/' + id);
+    } catch {
+      if (state.active !== id) return;
+      status('case-status', 'Could not read case progress. Retrying…', true);
+      if (++failures < 3) continue;
+      status('case-status', 'Could not read case progress. Retry to reconnect.', true);
+      offerRetry(() => pollCase(id, restart));
+      return;
+    }
+    if (state.active !== id) return;
+    renderCase(result);
+    failures = 0;
+    if (result.status !== 'running') {
+      state.active = null;
+      state.busy = false;
+      updateButtons();
+      if (result.status === 'error') offerRetry(restart);
+      return result;
+    }
   }
 }
 
 async function startCase(path, data) {
+  if (state.busy) return;
   state.busy = true;
   updateButtons();
+  offerRetry(null);
   $('export').hidden = true;
-  status('case-status', 'Opening the case…');
+  paintProgress(0);
+  status('case-status', 'Reading sources and preparing the review…');
   $('file-title').scrollIntoView({ block: 'nearest' });
   try {
     const created = await api(path, 'POST', data);
     state.active = created.id;
     renderCase(created);
-    if (created.status !== 'running') return;
-    let failures = 0;
-    while (state.active === created.id) {
-      await new Promise(resolve => setTimeout(resolve, 850));
-      if (state.active !== created.id) break;
-      try {
-        const result = await api('/api/cases/' + created.id);
-        if (state.active !== created.id) break;
-        renderCase(result);
-        failures = 0;
-        if (result.status !== 'running') break;
-      } catch (error) {
-        status('case-status', 'Could not read case progress. Retrying…', true);
-        if (++failures >= 3) throw error;
-      }
-    }
+    const restart = () => startCase(path, data);
+    if (created.status === 'running') await pollCase(created.id, restart);
+    else if (created.status === 'error') offerRetry(restart);
   } catch (error) {
     status('case-status', error.message, true);
+    paintProgress(0, true);
+    offerRetry(() => startCase(path, data));
   } finally {
     if (!state.active || $('stop').hidden) {
       state.active = null;
@@ -380,8 +508,14 @@ async function startCase(path, data) {
   }
 }
 
-$('demo-button').addEventListener('click', () =>
-  startCase('/api/cases/demo', { force_mock: $('mock').checked }));
+const startDemo = () => startCase('/api/cases/demo', { force_mock: $('mock').checked });
+$('demo-button').addEventListener('click', startDemo);
+$('empty-demo-button').addEventListener('click', startDemo);
+$('case-retry').addEventListener('click', () => {
+  const retry = retryCase;
+  offerRetry(null);
+  retry?.();
+});
 $('case-form').addEventListener('submit', event => {
   event.preventDefault();
   const claims = Array.from($('claims').children, row => ({
@@ -403,6 +537,7 @@ $('stop').addEventListener('click', async () => {
   $('stop').disabled = true;
   try {
     const result = await api('/api/cases/' + id, 'DELETE');
+    offerRetry(null);
     renderCase(result);
     state.active = null;
     state.busy = false;
@@ -414,15 +549,28 @@ $('stop').addEventListener('click', async () => {
   }
 });
 
-api('/api/health').then(health => {
-  const provider = health.llm_provider === 'openai' ? 'OpenAI' : 'DeepSeek';
-  $('provider').textContent = health.courtroom_mode === 'live' ? provider + ' configured' : 'Scripted mode';
+function modelStatus(label, phase) {
+  $('provider-label').textContent = label;
+  $('provider').dataset.state = phase;
+}
+
+$('mock').addEventListener('change', () => {
+  if ($('provider').dataset.available === 'true') {
+    modelStatus($('mock').checked ? 'Scripted mode' : 'Model ready', $('mock').checked ? 'scripted' : 'ready');
+  }
+});
+
+api('/api/health', 'GET', undefined, AbortSignal.timeout(4400)).then(health => {
+  const live = health.courtroom_mode === 'live';
+  $('provider').dataset.available = String(live);
+  modelStatus(live && !$('mock').checked ? 'Model ready' : 'Scripted mode',
+    live && !$('mock').checked ? 'ready' : 'scripted');
   if (health.hosted_demo) {
     $('mock').checked = true;
     $('mock').disabled = true;
     document.querySelector('.model-note').textContent =
-      'The public demo uses scripted arguments. Source fetching and quote checks run in code.';
+      'Live mode is available when running CourtRoom locally with a model key.';
   }
 }).catch(() => {
-  $('provider').textContent = 'API unreachable';
+  modelStatus('Model unavailable', 'unavailable');
 });
