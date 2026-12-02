@@ -12,6 +12,25 @@ def settings(**kwargs):
     return Settings(_env_file=None, tavily_api_key=SecretStr(''), openalex_api_key=SecretStr(''), **kwargs)
 
 
+async def test_long_research_brief_retained_and_compact_question_sent_upstream():
+    captured = []
+    question = 'How does sleep affect working memory?'
+    brief = 'Context: ' + 'background ' * 1400 + '\n' + question
+
+    def handle(request):
+        if request.url.host == 'api.openalex.org':
+            captured.append(request.url.params['search'])
+            return httpx.Response(200, json={'results': []})
+        captured.append(request.url.params['query'])
+        return httpx.Response(200, json={'message': {'items': []}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        result = await search_sources(SearchRequest(query=brief), client, settings())
+    assert result.query == brief
+    assert captured == [question, question]
+    assert any(question in warning for warning in result.warnings)
+
+
 def source(**kwargs):
     return Source(id='https://doi.org/10.1234/paper', title='Research study', url='https://doi.org/10.1234/paper',
                   provider='crossref', doi='https://doi.org/10.1234/paper', **kwargs)

@@ -3,6 +3,7 @@ const state = { active: null, busy: false, citation: null, readVersion: 0, nextC
 let sample = null;
 let lastSource = null;
 let retryCase = null;
+const initialCaseBody = $('case-body').firstElementChild.cloneNode(true);
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -85,6 +86,9 @@ function updateButtons() {
   const count = $('claims').children.length;
   $('submit-case').disabled = state.busy || !count;
   $('demo-button').disabled = state.busy;
+  $('play-trial').disabled = state.busy;
+  $('step-trial').disabled = state.busy;
+  $('reset-trial').disabled = state.busy;
   if ($('empty-demo-button')) $('empty-demo-button').disabled = state.busy;
   $('add-claim').disabled = count >= 4;
   $('review-help').textContent = state.busy ? 'A case is running.' : count ? '' : 'Add a claim to start.';
@@ -219,7 +223,9 @@ $('search-form').addEventListener('submit', async event => {
   try {
     const data = await api('/api/search_sources', 'POST', { query: $('query').value.trim(), limit: 5 });
     const unavailable = data.warnings.filter(warning => !warning.includes('not configured'));
-    if (!data.sources.length && unavailable.length) $('search-retry').hidden = false;
+    const providerFailed = Object.values(data.provider_status).some(value =>
+      value !== 'ok' && !value.includes('not configured'));
+    if (!data.sources.length && providerFailed) $('search-retry').hidden = false;
     status('search-status', (data.sources.length ? data.sources.length + ' ranked sources.' :
       'No sources found. Try a more specific question.') + (unavailable.length ? ' ' + unavailable.join(' · ') : ''));
     for (const {source, credibility} of data.sources) {
@@ -439,6 +445,7 @@ function renderCase(caseFile) {
   for (const [batchIndex, trial] of caseFile.trials.slice(shownCount).entries()) {
     trials.append(trialCard(trial, shownCount + batchIndex, batchIndex));
   }
+  document.dispatchEvent(new CustomEvent('courtroom:case', { detail: caseFile }));
 }
 
 function paintProgress(stage, ended = false) {
@@ -516,6 +523,22 @@ async function startCase(path, data) {
 const startDemo = () => startCase('/api/cases/demo', { force_mock: $('mock').checked });
 $('demo-button').addEventListener('click', startDemo);
 $('empty-demo-button').addEventListener('click', startDemo);
+document.addEventListener('courtroom:reset', () => {
+  if (state.busy) return;
+  const caseBody = $('case-body');
+  caseBody.replaceChildren(initialCaseBody.cloneNode(true));
+  delete caseBody.dataset.revision;
+  delete caseBody.dataset.case;
+  if (state.reportUrl) URL.revokeObjectURL(state.reportUrl);
+  state.reportUrl = null;
+  $('empty-demo-button').addEventListener('click', startDemo);
+  $('case-progress').hidden = true;
+  $('export').hidden = true;
+  $('stop').hidden = true;
+  offerRetry(null);
+  status('case-status', '');
+  updateButtons();
+});
 $('case-retry').addEventListener('click', () => {
   const retry = retryCase;
   offerRetry(null);

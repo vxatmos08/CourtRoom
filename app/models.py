@@ -9,8 +9,15 @@ class InputModel(BaseModel):
 
 
 class SearchRequest(InputModel):
-    query: str = Field(min_length=3, max_length=500)
+    query: str = Field(min_length=3, max_length=30_000, description='Research question or brief, up to 2,000 words.')
     limit: int = Field(default=6, ge=1, le=15)
+
+    @field_validator('query')
+    @classmethod
+    def limit_query_words(cls, value: str) -> str:
+        if len(value.split()) > 2_000:
+            raise ValueError('Research questions can contain up to 2,000 words.')
+        return value
 
 
 class FetchRequest(InputModel):

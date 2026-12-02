@@ -26,6 +26,7 @@ async def test_health_and_openapi_without_secret_values(client):
 async def test_user_input_validation(client):
     assert (await client.post('/api/search_sources', json={'query': 'x'})).status_code == 422
     assert (await client.post('/api/search_sources', json={'query': 'valid', 'limit': 100})).status_code == 422
+    assert (await client.post('/api/search_sources', json={'query': 'word ' * 2001})).status_code == 422
     assert (await client.post('/api/search_sources', json={'query': 'valid', 'raw_html': True})).status_code == 422
     assert (await client.post('/api/verify_quote', json={'url_or_doi': 'https://example.edu', 'quote': 'x'})).status_code == 422
 

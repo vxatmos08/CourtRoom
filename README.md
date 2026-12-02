@@ -39,7 +39,9 @@ Pass `-Port 8002` to the launcher if another server is listening on port 8000.
 
 ### Use the workspace
 
-- **Research a question.** Search scholarly sources, open a result, and select a
+- **Research a question.** Enter up to 2,000 words in the Trial workspace. The
+  search service keeps your full brief and shows the shorter excerpt used for
+  scholarly search. Open a result and select a
   passage from the fetched text. Add the selection to a claim, then write the
   assertion you want the Courtroom to evaluate.
 - **Audit an answer.** Paste prose with inline URLs, DOIs, or Markdown links.
@@ -48,6 +50,9 @@ Pass `-Port 8002` to the launcher if another server is listening on port 8000.
 - **Run sample case.** Open the bundled evidence and watch each verdict arrive.
   Open any claim to see its quote check, credibility signals, arguments, and ruling.
   Stop an active case or download Markdown when the case finishes.
+- **Eval and rules.** Compare delivery before and after exact-quote filtering
+  on the bundled case. This comparison does not measure model improvement on unseen claims.
+- **Numbers mode.** Recompute a growth claim from the bundled synthetic CSV in the browser.
 
 ### 60-second demo script
 

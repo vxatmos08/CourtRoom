@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import Any
 
 import httpx
@@ -72,9 +73,29 @@ def plain(value: str | None, limit: int = 2000) -> str | None:
     return BeautifulSoup(value, 'html.parser').get_text(' ', strip=True)[:limit] if value else None
 
 
+def provider_query(question: str) -> str:
+    """Select an explicit question or opening line for long research briefs."""
+    compact = ' '.join(question.split())
+    if len(compact) <= 360:
+        return compact
+    lines = re.split(r'(?<=[.!?])\s+|\n+', question)
+    explicit = next((line.strip() for line in lines if line.strip().endswith('?')
+                     and 3 <= len(line.strip()) <= 360), None)
+    if explicit:
+        return ' '.join(explicit.split())
+    first_line = next((line.strip() for line in lines if line.strip()), compact)
+    if len(first_line) < 12:
+        first_line = compact
+    excerpt = ' '.join(first_line.split())[:360]
+    if len(first_line) > 360 and ' ' in excerpt:
+        return excerpt.rsplit(' ', 1)[0]
+    return excerpt
+
+
 async def search_sources(request: SearchRequest, client: httpx.AsyncClient, settings: Settings) -> SearchResponse:
+    query = provider_query(request.query)
     async def openalex() -> list[Source]:
-        params: dict[str, Any] = {'search': request.query, 'per-page': request.limit,
+        params: dict[str, Any] = {'search': query, 'per-page': request.limit,
                                   'mailto': settings.research_contact_email}
         if settings.openalex_api_key.get_secret_value():
             params['api_key'] = settings.openalex_api_key.get_secret_value()
@@ -98,7 +119,7 @@ async def search_sources(request: SearchRequest, client: httpx.AsyncClient, sett
 
     async def crossref() -> list[Source]:
         response = await client.get('https://api.crossref.org/works', params={
-            'query': request.query, 'rows': request.limit, 'mailto': settings.research_contact_email,
+            'query': query, 'rows': request.limit, 'mailto': settings.research_contact_email,
         })
         response.raise_for_status()
         works = CrossrefResponse.model_validate(response.json()).message.items
@@ -117,7 +138,7 @@ async def search_sources(request: SearchRequest, client: httpx.AsyncClient, sett
     async def tavily() -> list[Source]:
         response = await client.post('https://api.tavily.com/search', headers={
             'Authorization': 'Bearer ' + settings.tavily_api_key.get_secret_value(),
-        }, json={'query': request.query, 'max_results': min(request.limit, 10), 'search_depth': 'basic',
+        }, json={'query': query, 'max_results': min(request.limit, 10), 'search_depth': 'basic',
                  'include_domains': list(WEB_DOMAINS), 'include_answer': False, 'include_raw_content': False})
         response.raise_for_status()
         works = TavilyResponse.model_validate(response.json()).results
@@ -152,5 +173,8 @@ async def search_sources(request: SearchRequest, client: httpx.AsyncClient, sett
         if key not in unique:
             unique[key] = RankedSource(source=source, credibility=credibility_signals(source))
     ranked = sorted(unique.values(), key=lambda item: item.credibility.score, reverse=True)
+    warnings = [f'{name}: {state}' for name, state in status.items() if state != 'ok']
+    if len(' '.join(request.query.split())) > 360:
+        warnings.append(f'Long brief searched with this excerpt: {query}')
     return SearchResponse(query=request.query, sources=ranked[:request.limit], provider_status=status,
-                          warnings=[f'{name}: {state}' for name, state in status.items() if state != 'ok'])
+                          warnings=warnings)

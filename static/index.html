@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121b17">
+  <meta name="theme-color" content="#f5f3ee">
   <title>CourtRoom · Citation review</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/court.css">
   <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/views.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to workspace</a>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="wordmark" href="/" aria-label="CourtRoom home"><span class="seal" aria-hidden="true">§</span>CourtRoom</a>
+      <a class="wordmark" href="/" aria-label="CourtRoom home"><span class="seal" aria-hidden="true">⚖︎</span>Courtroom</a>
+      <nav class="court-nav" aria-label="Workspace">
+        <a href="#trial" data-view="trial" aria-current="page">Trial</a>
+        <a href="#evaluation" data-view="evaluation">Eval and rules</a>
+        <a href="#numbers" data-view="numbers">Numbers mode <small>Stretch</small></a>
+      </nav>
       <div class="utility">
         <span id="provider" class="provider" data-state="pending" role="status"><span class="provider-dot" aria-hidden="true"></span><span id="provider-label">Checking model</span></span>
         <a class="docs-link" href="/docs">API docs</a>
@@ -23,17 +30,55 @@
     </div>
   </header>
   <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <p class="eyebrow">The research courtroom</p>
-        <h1 id="hero-title">Put your citations on <em>trial.</em></h1>
-        <p class="intro">Give any AI agent a research-ready web, and a courtroom that proves its citations are real.</p>
+    <div id="trial-view" class="court-view">
+      <section class="panel trial-command" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="court-kicker">Claim on trial</h1>
+        <div class="trial-input">
+          <form id="search-form">
+            <label for="query" class="sr-only">Research question</label>
+            <textarea id="query" rows="2" minlength="3" maxlength="30000" required aria-describedby="query-help query-count" placeholder="Enter a research question or claim"></textarea>
+          </form>
+          <div class="actions trial-buttons">
+            <button id="play-trial" class="button primary" type="button">Play trial</button>
+            <button id="step-trial" class="button outline" type="button">Step</button>
+            <button id="reset-trial" class="button outline" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="query-meta">
+          <p id="query-help" class="meta">Enter a question to find sources, or leave it blank to play the sample.</p>
+          <span id="query-count" class="meta">0 / 2,000 words</span>
+        </div>
+        <div class="trial-options">
+          <div class="court-segment" role="group" aria-label="Evidence view">
+            <button class="button" id="show-harness" aria-pressed="true" type="button">Harnessed</button>
+            <button class="button" id="show-bare" aria-pressed="false" type="button">Bare</button>
+          </div>
+          <button id="rules-toggle" class="button outline" type="button" aria-pressed="true">Evidence filter: On</button>
+          <span class="meta">Try:</span>
+          <button class="button outline court-preset" type="button" data-question="Does remote work increase productivity?">Remote work and productivity</button>
+          <button class="button outline court-preset" type="button" data-question="How does sleep affect working memory?">Sleep and memory</button>
+          <label class="replay-label">Replay <select id="run-picker"><option value="sample">Bundled sample</option></select></label>
+        </div>
+        <div class="trial-options trial-links">
+          <span id="trial-playback" class="meta" role="status">Waiting for the first submission.</span>
+          <button id="demo-button" class="text-button" type="button">Run sample case</button>
+          <a id="audit-link" class="quiet-link" href="#intake">Audit an answer</a>
+        </div>
+      </section>
+      <div class="trial-board">
+        <section class="panel score-panel"><h2 class="court-kicker">Prosecution · challenges the claim</h2><div id="prosecution-counts" class="score-counts"></div></section>
+        <section class="panel score-panel"><h2 class="court-kicker">Defense · supports the claim</h2><div id="defense-counts" class="score-counts"></div></section>
+        <section class="panel judge-panel"><h2 class="court-kicker">Judge · checks every citation</h2><p id="judge-console" role="status">Waiting for the first submission.</p></section>
       </div>
-      <div class="hero-actions">
-        <button id="demo-button" class="button primary" type="button">Run sample case</button>
-        <a id="audit-link" class="quiet-link" href="#intake">or audit your own answer</a>
+      <div class="trial-board trial-record">
+        <section><h2>Prosecution</h2><div id="prosecution-list" class="argument-list"></div></section>
+        <section><h2>Defense</h2><div id="defense-list" class="argument-list"></div></section>
+        <section class="panel activity-panel"><h2>Activity</h2><ol id="trial-activity" aria-label="Latest activity"></ol></section>
       </div>
-    </section>
+      <section class="panel verdict-panel" aria-labelledby="verdict-heading">
+        <div><p class="court-kicker">Verdict</p><h2 id="verdict-heading">Pending</h2><p id="verdict-note" class="meta">Run a trial to see the ruling.</p></div>
+        <div><h3 class="court-kicker">Evidence reviewed</h3><pre id="verdict-summary">Waiting for evidence.</pre><p class="meta">Both sides share the same citation checks. The display filter controls which quotes count as delivered.</p></div>
+      </section>
 
     <div class="workspace">
       <section id="intake" class="panel intake" aria-labelledby="intake-title">
@@ -43,11 +88,8 @@
           <button id="tab-audit" type="button" role="tab" aria-label="Audit an answer" aria-selected="false" aria-controls="audit" aria-describedby="audit-description" tabindex="-1"><span>Audit an answer</span><small id="audit-description">Check pasted citations</small></button>
         </div>
         <section id="research" role="tabpanel" aria-labelledby="tab-research">
-          <form id="search-form">
-            <label for="query">Research question</label>
-            <input id="query" type="search" minlength="3" maxlength="500" required placeholder="How does sleep loss affect attention?">
-            <button id="search-button" type="submit" class="button outline">Find sources</button>
-          </form>
+          <p class="meta">Search from the claim above, then choose a source passage to review.</p>
+          <button id="search-button" form="search-form" type="submit" class="button outline">Find sources</button>
           <p id="search-status" class="status-text" role="status"></p>
           <button id="search-retry" type="button" class="button outline" hidden>Retry search</button>
           <div id="sources" class="source-list"></div>
@@ -104,6 +146,54 @@
         </div>
       </section>
     </div>
+    </div>
+
+    <section id="evaluation-view" class="court-view" aria-labelledby="eval-title" hidden>
+      <header class="screen-heading">
+        <h1 id="eval-title">Same evidence. Different delivery.</h1>
+        <p>Compare all sample citations with the subset that passes the exact quote check.</p>
+      </header>
+      <div class="court-notice">Bundled sample comparison. Results measure quote checks for this case. The app has no held-out model evaluation.</div>
+      <div class="eval-grid">
+        <div class="eval-metrics">
+          <section class="panel">
+            <div class="panel-heading file-heading"><h2>Bare vs harnessed</h2><button id="run-eval" class="button primary" type="button">Run sample comparison</button></div>
+            <p id="eval-status" role="status" class="meta">Run the comparison to calculate the bars.</p>
+            <div id="eval-bars"></div>
+          </section>
+          <section class="panel"><h2>Unseen claims</h2><p class="meta">No held-out run is available. This bundled case cannot establish whether the rules improve performance on new claims.</p></section>
+        </div>
+        <aside class="panel rules-panel">
+          <div class="panel-heading"><p class="court-kicker">Courtroom verifier</p><h2>Rules of evidence</h2></div>
+          <ol class="rules-list"><li>Read the cited source before counting it as evidence.</li><li>Count exact wording as a verified quote. Report similar wording separately.</li><li>Report inaccessible sources separately from missing quotes.</li><li>Keep the quote check and the Judge’s support ruling separate.</li></ol>
+          <p class="meta">These are fixed checks. This demo does not learn or replay new rules.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="numbers-view" class="court-view" aria-labelledby="numbers-title" hidden>
+      <header class="screen-heading"><h1 id="numbers-title">Recompute a numeric claim</h1><p>Use the bundled synthetic dataset to check a growth claim.</p></header>
+      <form id="numbers-form" class="panel number-claim">
+        <label for="claimed-growth">Claim: the Region A sample index grew by this percentage from 2015 to 2023.</label>
+        <input id="claimed-growth" type="number" min="-100" max="100000" step="any" value="40" required>
+        <button type="submit" class="button primary">Recompute</button>
+      </form>
+      <div id="number-result" class="panel number-result" aria-live="polite" hidden>
+        <div><p class="court-kicker">The claim says</p><strong id="claimed-display"></strong></div>
+        <div><p class="court-kicker">Raw data says</p><strong id="computed-display"></strong></div>
+        <p id="number-decision"></p>
+      </div>
+      <div class="eval-grid numbers-grid">
+        <div class="eval-metrics">
+          <section class="panel code-panel"><h2>Calculation</h2><pre><code>const change = (end - start) / start * 100;</code></pre></section>
+          <section class="panel"><h2>Console</h2><pre id="numbers-console">Choose Recompute to run the calculation.</pre></section>
+        </div>
+        <div class="eval-metrics">
+          <section class="panel"><h2>Judge checks</h2><ul id="numbers-checks" class="rules-list"><li>Awaiting a calculation.</li></ul></section>
+          <section class="panel"><h2>Claimed vs recomputed</h2><div id="numbers-bars"><p class="meta">The chart appears after recomputing.</p></div><a class="quiet-link" href="/static/sample-index.csv" download>Download sample CSV</a></section>
+        </div>
+      </div>
+    </section>
   </main>
   <footer class="wrap footer">CourtRoom Research <span aria-hidden="true">·</span> 3larpers</footer>
 </body>
