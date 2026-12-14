@@ -39,7 +39,7 @@ class Source(InputModel):
     id: str = Field(min_length=1, max_length=2048)
     title: str = Field(min_length=1, max_length=2000)
     url: HttpUrl
-    provider: Literal['openalex', 'crossref', 'tavily', 'web']
+    provider: Literal['openalex', 'crossref', 'tavily', 'exa', 'web']
     doi: str | None = Field(default=None, max_length=500)
     publisher: str | None = Field(default=None, max_length=1000)
     venue: str | None = Field(default=None, max_length=1000)
@@ -49,6 +49,8 @@ class Source(InputModel):
     peer_reviewed: bool | None = None
     retracted: bool | None = None
     snippet: str = Field(default='', max_length=5000)
+    highlights: list[str] = Field(default_factory=list, max_length=5,
+                                  description='Passages the search provider matched; check them in code before trusting them.')
 
 
 class Credibility(BaseModel):

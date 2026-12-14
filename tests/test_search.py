@@ -9,7 +9,8 @@ from app.search import search_sources
 
 
 def settings(**kwargs):
-    return Settings(_env_file=None, tavily_api_key=SecretStr(''), openalex_api_key=SecretStr(''), **kwargs)
+    return Settings(_env_file=None, tavily_api_key=SecretStr(''), exa_api_key=SecretStr(''),
+                    openalex_api_key=SecretStr(''), **kwargs)
 
 
 async def test_long_research_brief_retained_and_compact_question_sent_upstream():
@@ -78,7 +79,7 @@ async def test_search_deduplicates_and_filters_tavily():
         result = await search_sources(SearchRequest(query='research study'), client, config)
     assert len(result.sources) == 2
     assert all(item.source.title != 'Junk' for item in result.sources)
-    assert result.provider_status == {'openalex': 'ok', 'crossref': 'ok', 'tavily': 'ok'}
+    assert result.provider_status == {'openalex': 'ok', 'crossref': 'ok', 'tavily': 'ok', 'exa': 'not configured; skipped'}
     assert 'test-secret-not-real' not in result.model_dump_json()
     assert result.sources[0].credibility.score >= result.sources[1].credibility.score
 
@@ -88,7 +89,7 @@ async def test_provider_failure_does_not_invent_results():
         result = await search_sources(SearchRequest(query='research study'), client, settings())
     assert result.sources == []
     assert result.mode == 'live'
-    assert len(result.warnings) == 3
+    assert len(result.warnings) == 4
 
 
 async def test_malformed_provider_response_is_reported():
@@ -96,3 +97,30 @@ async def test_malformed_provider_response_is_reported():
         result = await search_sources(SearchRequest(query='research study'), client, settings())
     assert result.sources == []
     assert 'invalid provider response' in result.provider_status['openalex']
+
+
+async def test_exa_returns_checkable_passages_without_leaking_the_key():
+    sent = {}
+
+    def respond(request):
+        if request.url.host == 'api.exa.ai':
+            sent['key'] = request.headers['x-api-key']
+            return httpx.Response(200, json={'requestId': 'r1', 'results': [
+                {'url': 'https://arxiv.org/abs/2401.00001', 'title': 'Sleep and recall', 'publishedDate': '2024-01-02T00:00:00.000Z',
+                 'highlights': ['Participants <b>recalled</b> more words after sleep.', 'A second passage.']},
+                {'url': 'not a url', 'title': 'Broken result', 'highlights': []},
+            ]})
+        if request.url.host == 'api.openalex.org':
+            return httpx.Response(200, json={'results': []})
+        return httpx.Response(200, json={'message': {'items': []}})
+
+    config = settings()
+    config.exa_api_key = SecretStr('exa-secret-not-real')
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        result = await search_sources(SearchRequest(query='sleep and memory'), client, config)
+    assert sent['key'] == 'exa-secret-not-real'
+    assert result.provider_status['exa'] == 'ok'
+    [ranked] = result.sources
+    assert ranked.source.provider == 'exa' and ranked.source.year == 2024
+    assert ranked.source.highlights == ['Participants recalled more words after sleep.', 'A second passage.']
+    assert 'exa-secret-not-real' not in result.model_dump_json()

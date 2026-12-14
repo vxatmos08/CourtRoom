@@ -37,14 +37,11 @@ query.addEventListener('input', countWords);
 for (const preset of document.querySelectorAll('[data-question]')) {
   preset.addEventListener('click', () => {
     query.value = preset.dataset.question;
-    countWords();
+    query.dispatchEvent(new Event('input'));
     query.focus();
   });
 }
-
-const runs = new Map();
-const board = { current: null, step: 0, timer: null, preference: 'auto', harnessed: true, filter: true };
-const stages = ['Prosecution', 'Defense', 'Judge'];
+document.addEventListener('courtroom:reset', countWords);
 
 function outcome(trial) {
   if (trial.quote_check.verdict === 'VERIFIED') return 'verified';
@@ -52,198 +49,15 @@ function outcome(trial) {
   return 'unverifiable';
 }
 
-function renderCounts(id, trials) {
-  const counts = { verified: 0, rejected: 0, unverifiable: 0 };
-  for (const trial of trials) counts[outcome(trial)]++;
-  const values = [
-    ['verified', '✓', 'good'], ['rejected', '×', 'bad'], ['unverifiable', '?', 'warn'],
-  ];
-  $(id).replaceChildren(...values.map(([type, sign, tone]) => {
-    const cell = make('div');
-    cell.append(make('strong', counts[type], tone), make('span', sign + ' ' + type));
-    return cell;
-  }));
+function sign(tone) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon ' + tone);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '/static/icons.svg#' + (tone === 'good' ? 'check' : 'cross'));
+  svg.append(use);
+  return svg;
 }
-
-function renderArguments(id, trials, role) {
-  const list = $(id);
-  if (!trials.length) {
-    list.replaceChildren(make('p', 'No evidence submitted yet.', 'court-empty'));
-    return;
-  }
-  list.replaceChildren(...trials.map(trial => {
-    const card = make('article', undefined, 'panel court-argument');
-    const result = trial[role];
-    card.append(make('p', trial.claim.claim, 'court-kicker'),
-      make('p', result.content?.argument || result.error || 'Argument unavailable.'),
-      make('p', 'Quote check: ' + trial.quote_check.verdict +
-        (board.harnessed && board.filter && outcome(trial) !== 'verified' ? ' · excluded from verified delivery' : ''), 'meta'));
-    return card;
-  }));
-}
-
-function renderBoard() {
-  const trial = board.current;
-  const entries = trial?.trials || [];
-  const judged = entries.filter((_, i) => (i + 1) * 3 <= board.step);
-  const prosecution = entries.filter((_, i) => i * 3 + 1 <= board.step);
-  const defense = entries.filter((_, i) => i * 3 + 2 <= board.step);
-  renderCounts('prosecution-counts', judged);
-  renderCounts('defense-counts', judged);
-  renderArguments('prosecution-list', prosecution, 'prosecutor');
-  renderArguments('defense-list', defense, 'defender');
-  const activity = [];
-  for (let step = 0; step < board.step; step++) {
-    const index = Math.floor(step / 3);
-    const stage = stages[step % 3];
-    const entry = entries[index];
-    if (!entry) break;
-    if (stage === 'Judge') activity.push(...entry.trace.map(event => 'Claim ' + (index + 1) + ' · ' + event));
-    else activity.push(stage + ' · Claim ' + (index + 1) + ' · ' + entry[stage === 'Prosecution' ? 'prosecutor' : 'defender'].mode);
-  }
-  $('trial-activity').replaceChildren(...(activity.length ? activity.reverse().slice(0, 32) :
-    ['Evidence and review events will appear here.']).map(event => make('li', event)));
-  const latest = judged.at(-1);
-  $('judge-console').textContent = latest ? latest.quote_check.verdict + ' → ' + latest.ruling.verdict :
-    prosecution.length ? 'Arguments are being heard.' : 'Waiting for the first submission.';
-  const done = trial?.status === 'complete' && board.step === entries.length * 3 && entries.length > 0;
-  const checked = judged.filter(item => outcome(item) === 'verified').length;
-  const delivered = board.harnessed && board.filter ? checked : judged.length;
-  const results = Object.entries(trial?.summary?.verdicts || {}).map(([label, count]) => count + ' ' + label.toLowerCase());
-  $('verdict-heading').textContent = done ? (entries.length === 1 ? latest.ruling.verdict : 'Review complete') :
-    trial?.status === 'cancelled' ? 'Stopped' : 'Pending';
-  $('verdict-note').textContent = done ? (entries.length === 1
-    ? Math.round(latest.ruling.confidence * 100) + '% confidence · ' + latest.ruling.basis.replaceAll('_', ' ')
-    : results.join(' · ')) : 'Run a trial to see the ruling.';
-  $('verdict-summary').textContent = judged.length
-    ? 'Reviewed: ' + judged.length + '\nExact quotes: ' + checked + '\nDelivered in this view: ' + delivered
-    : 'Waiting for evidence.';
-  $('trial-playback').textContent = trial ? 'Trial playback: step ' + board.step + ' of ' + (entries.length * 3) +
-    (trial.sample_data ? ' · bundled sample' : '') : 'Waiting for the first submission.';
-}
-
-function stopPlayback() {
-  clearInterval(board.timer);
-  board.timer = null;
-}
-
-function playFrames() {
-  stopPlayback();
-  const end = board.current.trials.length * 3;
-  if (board.step >= end) board.step = 0;
-  const advance = () => {
-    if (board.step < end) board.step++;
-    renderBoard();
-    if (board.step >= end) stopPlayback();
-  };
-  advance();
-  if (board.step < end) board.timer = setInterval(advance, 210);
-}
-
-document.addEventListener('courtroom:case', event => {
-  const incoming = event.detail;
-  if (board.current?.id !== incoming.id) {
-    stopPlayback();
-    board.step = 0;
-  }
-  board.current = incoming;
-  if (incoming.status === 'complete') {
-    if (!runs.has(incoming.id)) {
-      runs.set(incoming.id, incoming);
-      const option = make('option', incoming.title.slice(0, 45));
-      option.value = incoming.id;
-      $('run-picker').append(option);
-      if (runs.size > 10) {
-        const oldest = runs.keys().next().value;
-        runs.delete(oldest);
-        Array.from($('run-picker').options).find(item => item.value === oldest)?.remove();
-      }
-    }
-    $('run-picker').value = incoming.id;
-    if (board.preference === 'step') {
-      board.step = Math.min(1, incoming.trials.length * 3);
-      renderBoard();
-    } else if (incoming.sample_data) playFrames();
-    else {
-      board.step = incoming.trials.length * 3;
-      renderBoard();
-    }
-  } else {
-    board.step = incoming.trials.length * 3;
-    renderBoard();
-  }
-});
-
-function selectSavedRun() {
-  const chosen = runs.get($('run-picker').value);
-  if (!chosen) return false;
-  if (chosen.id !== board.current?.id) {
-    board.current = chosen;
-    board.step = 0;
-  }
-  return true;
-}
-
-$('play-trial').addEventListener('click', () => {
-  if ($('claims').children.length) {
-    board.preference = 'auto';
-    $('case-form').requestSubmit();
-  } else if (query.value.trim()) {
-    if (!$('search-form').reportValidity()) return;
-    $('tab-research').click();
-    $('search-form').requestSubmit();
-    $('intake').scrollIntoView({ block: 'start' });
-  } else if (selectSavedRun()) {
-    playFrames();
-  } else {
-    board.preference = 'auto';
-    $('demo-button').click();
-  }
-});
-
-$('step-trial').addEventListener('click', () => {
-  stopPlayback();
-  if (!selectSavedRun()) {
-    board.preference = 'step';
-    $('demo-button').click();
-    return;
-  }
-  const end = board.current.trials.length * 3;
-  board.step = board.step >= end ? 1 : board.step + 1;
-  renderBoard();
-});
-
-$('reset-trial').addEventListener('click', () => {
-  stopPlayback();
-  board.current = null;
-  board.step = 0;
-  board.preference = 'auto';
-  $('run-picker').value = 'sample';
-  query.value = '';
-  countWords();
-  renderBoard();
-  document.dispatchEvent(new CustomEvent('courtroom:reset'));
-});
-
-$('run-picker').addEventListener('change', () => {
-  stopPlayback();
-  board.step = 0;
-  if (!selectSavedRun()) board.current = null;
-  renderBoard();
-});
-
-function evidenceView() {
-  $('show-harness').setAttribute('aria-pressed', String(board.harnessed));
-  $('show-bare').setAttribute('aria-pressed', String(!board.harnessed));
-  $('rules-toggle').setAttribute('aria-pressed', String(board.filter));
-  $('rules-toggle').disabled = !board.harnessed;
-  $('rules-toggle').textContent = 'Evidence filter: ' + (board.harnessed && board.filter ? 'On' : 'Off');
-  renderBoard();
-}
-$('show-harness').addEventListener('click', () => { board.harnessed = true; evidenceView(); });
-$('show-bare').addEventListener('click', () => { board.harnessed = false; evidenceView(); });
-$('rules-toggle').addEventListener('click', () => { board.filter = !board.filter; evidenceView(); });
-renderBoard();
 
 function bar(label, measure, value, bare = false) {
   const row = make('div', undefined, 'bar-row');
@@ -329,19 +143,25 @@ $('numbers-form').addEventListener('submit', async event => {
     const percent = number => number.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '%';
     $('claimed-display').textContent = percent(claimed);
     $('computed-display').textContent = percent(change);
-    $('computed-display').className = matches ? 'good' : 'bad';
-    $('number-decision').textContent = matches ? '✓ Matches within 0.05 percentage points' : '× Contradicts the claimed growth';
+    $('computed-display').className = '';
+    $('claimed-display').className = matches ? 'good' : 'bad';
+    $('number-decision').replaceChildren(sign(matches ? 'good' : 'bad'),
+      matches ? 'The claim matches the data within 0.05 percentage points.' : 'The data does not match the claimed growth.');
     $('number-result').classList.toggle('does-not-match', !matches);
     $('number-result').hidden = false;
     $('numbers-console').textContent = 'Region A · sample-index.csv\n2015 = ' + start + ', 2023 = ' + end +
       '\nRESULT: (' + end + ' − ' + start + ') ÷ ' + start + ' × 100 = ' + percent(change);
     const checks = [
-      '✓ Both years were read from the bundled CSV',
-      '✓ Start value is numeric and positive',
-      (checksAgree ? '✓' : '×') + ' The ratio cross-check agrees',
-      (matches ? '✓' : '×') + ' Recomputed value matches the claim',
+      [true, 'Both years were read from the bundled CSV.'],
+      [true, 'The start value is numeric and positive.'],
+      [checksAgree, checksAgree ? 'The ratio cross-check agrees.' : 'The ratio cross-check does not agree.'],
+      [matches, matches ? 'The recomputed value matches the claim.' : 'The recomputed value does not match the claim.'],
     ];
-    $('numbers-checks').replaceChildren(...checks.map(text => make('li', text)));
+    $('numbers-checks').replaceChildren(...checks.map(([ok, text]) => {
+      const item = make('li');
+      item.append(sign(ok ? 'good' : 'bad'), text);
+      return item;
+    }));
     const max = Math.max(Math.abs(claimed), Math.abs(change), 1);
     $('numbers-bars').replaceChildren(bar('Claim', Math.abs(claimed) / max, percent(claimed), true),
       bar('Raw data', Math.abs(change) / max, percent(change)));

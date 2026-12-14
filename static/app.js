@@ -3,6 +3,7 @@ const state = { active: null, busy: false, citation: null, readVersion: 0, nextC
 let sample = null;
 let lastSource = null;
 let retryCase = null;
+let searchSources = 'OpenAlex and Crossref';
 const initialCaseBody = $('case-body').firstElementChild.cloneNode(true);
 
 function node(tag, text, className) {
@@ -82,22 +83,38 @@ for (const [index, tab] of tabs.entries()) {
   });
 }
 
+function primaryAction() {
+  const claims = $('claims').children.length;
+  if (claims) return ['review', 'Review ' + claims + (claims === 1 ? ' claim' : ' claims'),
+    'Your claims are ready below. Review them, or edit them first.'];
+  if ($('query').value.trim()) return ['search', 'Find sources',
+    'CourtRoom searches ' + searchSources + ', then you choose a passage to check.'];
+  return ['sample', 'Run sample case', 'Leave this blank to run the sample case, or enter a question to find sources.'];
+}
+
 function updateButtons() {
   const count = $('claims').children.length;
+  const [, label, help] = primaryAction();
+  $('play-trial').textContent = label;
+  $('query-help').textContent = help;
   $('submit-case').disabled = state.busy || !count;
-  $('demo-button').disabled = state.busy;
   $('play-trial').disabled = state.busy;
-  $('step-trial').disabled = state.busy;
   $('reset-trial').disabled = state.busy;
-  if ($('empty-demo-button')) $('empty-demo-button').disabled = state.busy;
+  $('reset-trial').hidden = !($('query').value.trim() || count || $('case-body').dataset.case);
+  if ($('empty-demo-button')) {
+    $('empty-demo-button').disabled = state.busy;
+    $('empty-demo-button').hidden = count > 0;
+  }
   $('add-claim').disabled = count >= 4;
-  $('review-help').textContent = state.busy ? 'A case is running.' : count ? '' : 'Add a claim to start.';
+  $('review-help').textContent = state.busy ? 'A case is running.' : count >= 4 ? 'Limit: four claims per case.' :
+    count ? '' : 'Add a claim to start.';
   $('review-help').hidden = !$('review-help').textContent;
   for (const [index, row] of Array.from($('claims').children).entries()) {
     row.querySelector('legend').textContent = 'Claim ' + (index + 1);
     row.querySelector('button').setAttribute('aria-label', 'Remove claim ' + (index + 1));
   }
 }
+$('query').addEventListener('input', updateButtons);
 
 function addClaim(values = {}, focus = false) {
   if ($('claims').children.length >= 4) {
@@ -212,38 +229,61 @@ function credibilityDetails(credibility) {
   return details;
 }
 
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+}
+
+function resultEntry(source, credibility) {
+  const entry = node('li', undefined, 'result');
+  const provider = { exa: 'Exa', openalex: 'OpenAlex', crossref: 'Crossref', tavily: 'Tavily' }[source.provider] || source.provider;
+  const where = [hostOf(source.url), source.venue, source.year, 'via ' + provider].filter(Boolean);
+  const heading = node('h3', undefined, 'result-title');
+  heading.append(safeLink(source.url, source.title));
+  entry.append(node('p', where.join(' · '), 'result-host mono'), heading);
+  const passages = source.highlights?.length ? source.highlights : source.snippet ? [source.snippet.slice(0, 600)] : [];
+  for (const text of passages.slice(0, 3)) {
+    const passage = node('div', undefined, 'passage');
+    const check = node('button', 'Check this passage', 'text-button');
+    check.type = 'button';
+    check.addEventListener('click', () => {
+      addClaim({ citation: source.url, quote: text.slice(0, 2000) }, true);
+      status('editor-status', 'Passage added. Write the claim it is meant to support, then start the review.');
+    });
+    passage.append(node('blockquote', '“' + text + '”'), check);
+    entry.append(passage);
+  }
+  const read = node('button', 'Read full source', 'button');
+  read.type = 'button';
+  read.addEventListener('click', () => readSource(source));
+  const actions = node('div', undefined, 'row');
+  actions.append(read, credibilityDetails(credibility));
+  entry.append(actions);
+  return entry;
+}
+
 $('search-form').addEventListener('submit', async event => {
   event.preventDefault();
-  $('search-button').disabled = true;
+  if (state.searching) return;
+  state.searching = true;
   $('search-retry').hidden = true;
   $('sources').replaceChildren();
   $('reader').hidden = true;
   ++state.readVersion;
-  status('search-status', 'Searching scholarly registries…');
+  status('search-status', 'Searching ' + searchSources + '…');
   try {
     const data = await api('/api/search_sources', 'POST', { query: $('query').value.trim(), limit: 5 });
     const unavailable = data.warnings.filter(warning => !warning.includes('not configured'));
     const providerFailed = Object.values(data.provider_status).some(value =>
       value !== 'ok' && !value.includes('not configured'));
     if (!data.sources.length && providerFailed) $('search-retry').hidden = false;
-    status('search-status', (data.sources.length ? data.sources.length + ' ranked sources.' :
+    status('search-status', (data.sources.length ? plural(data.sources.length, 'source', 'sources') + ', ranked by credibility signals.' :
       'No sources found. Try a more specific question.') + (unavailable.length ? ' ' + unavailable.join(' · ') : ''));
-    for (const {source, credibility} of data.sources) {
-      const card = node('article', undefined, 'source-card');
-      const heading = node('h3');
-      heading.append(safeLink(source.url, source.title));
-      const read = node('button', 'Read source', 'text-button');
-      read.type = 'button';
-      read.addEventListener('click', () => readSource(source));
-      card.append(heading, node('p', source.provider + (source.year ? ' · ' + source.year : ''), 'meta'),
-        credibilityDetails(credibility), read);
-      $('sources').append(card);
-    }
+    for (const {source, credibility} of data.sources) $('sources').append(resultEntry(source, credibility));
   } catch (error) {
     status('search-status', error.message, true);
     $('search-retry').hidden = false;
   } finally {
-    $('search-button').disabled = false;
+    state.searching = false;
   }
 });
 $('search-retry').addEventListener('click', () => $('search-form').requestSubmit());
@@ -294,17 +334,52 @@ $('use-passage').addEventListener('click', () => {
   addClaim({ citation: state.citation, quote: selection.slice(0, 2000) }, true);
 });
 
-const signs = { good: '✓', bad: '×', warn: '?' };
+const QUOTE = {
+  'VERIFIED': ['Verified', 'good', 'check'], 'PARAPHRASED': ['Paraphrased', 'warn', 'approx'],
+  'NOT FOUND': ['Not found', 'bad', 'cross'], 'SOURCE UNREACHABLE': ['Source unreachable', 'warn', 'question'],
+};
+const GLYPH = { good: 'check', bad: 'cross', warn: 'question', muted: 'dot' };
+const VERDICT = {
+  'SUPPORTED': 'Supported', 'PARTIALLY SUPPORTED': 'Partially supported',
+  'UNSUPPORTED': 'Unsupported', 'MISCITED': 'Miscited',
+};
+const GUARDS = {
+  NOT_FOUND_LOCK: 'Set by code: the quotation was not found, so the Judge cannot rule it supported.',
+  UNREACHABLE_LOCK: 'Set by code: the source could not be read, so support cannot be asserted.',
+  RETRACTION_LOCK: 'Set by code: the source is flagged as retracted, so it cannot support the claim.',
+  MODEL_FAILURE: 'The debate did not complete, so support was not assessed.',
+  FUZZY_LIMIT: 'Capped by code: similar wording is not a verified quotation.',
+  LIMITED_CONTEXT: 'Confidence capped at 60%: only the supplied excerpt was assessed.',
+};
+const guardText = guard => GUARDS[guard.split(':')[0]] || guard;
+const quoteLabel = verdict => (QUOTE[verdict] || [verdict])[0];
+const verdictLabel = verdict => VERDICT[verdict] || verdict;
 
-function icon(theme) {
-  const sign = node('span', signs[theme], 'check-icon ' + theme);
-  sign.setAttribute('aria-hidden', 'true');
-  return sign;
+// One reading of each trial, shared by the card, the headline and the Judge's rulings.
+function reading(trial) {
+  const quote = trial.quote_check.verdict;
+  const ruling = trial.ruling;
+  const stretched = quote === 'VERIFIED' && ['UNSUPPORTED', 'MISCITED'].includes(ruling.verdict) &&
+    ['model', 'mock'].includes(ruling.basis);
+  const theme = quote === 'SOURCE UNREACHABLE' || ruling.basis === 'unavailable' ? 'warn' :
+    ruling.verdict === 'SUPPORTED' ? 'good' : ruling.verdict === 'PARTIALLY SUPPORTED' ? 'warn' : 'bad';
+  return { quote, ruling, stretched, theme, missing: quote === 'NOT FOUND',
+    unreachable: quote === 'SOURCE UNREACHABLE', locked: ruling.basis === 'code_guard' };
 }
 
-function badge(label, theme) {
-  const chip = node('span', undefined, 'badge ' + theme);
-  chip.append(icon(theme), label);
+function icon(name, className = '') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', ('icon ' + className).trim());
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '/static/icons.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+
+function badge(label, theme, glyph = GLYPH[theme]) {
+  const chip = node('span', undefined, 'tag ' + theme);
+  chip.append(icon(glyph), label);
   return chip;
 }
 
@@ -318,87 +393,136 @@ function sourceAddress(trial) {
   }
 }
 
+function passageInContext(trial, wide = 65) {
+  const check = trial.quote_check;
+  const context = Array.from(trial.fetched.text);
+  const before = context.slice(Math.max(0, check.start - wide), check.start).join('');
+  const after = context.slice(check.end, check.end + wide).join('');
+  const passage = node('blockquote', undefined, 'cited');
+  passage.append((before ? '…' + before : '“'), node('mark', check.matched_passage), (after ? after + '…' : '”'));
+  return passage;
+}
+
+// A redline mark that says what it is to assistive tech, not only by colour and line.
+function marked(text, kind) {
+  const label = { 'rl-del': 'Struck: ', 'rl-ins': 'Inserted: ', 'rl-dots': 'Unreadable source: ' }[kind];
+  const span = node('span', undefined, kind);
+  span.append(node('span', label, 'visually-hidden'), text);
+  return span;
+}
+
+function comment(author, ...parts) {
+  const box = node('div', undefined, 'comment');
+  box.append(node('p', author, 'author'), ...parts);
+  return box;
+}
+
 function trialCard(trial, index, batchIndex) {
   const check = trial.quote_check;
-  const ruling = trial.ruling;
-  const missing = check.verdict === 'NOT FOUND';
-  const unreachable = check.verdict === 'SOURCE UNREACHABLE';
-  const unsure = unreachable || ruling.basis === 'unavailable' ||
-    ruling.verdict === 'PARTIALLY SUPPORTED';
-  const theme = unsure ? 'warn' : ruling.verdict === 'SUPPORTED' ? 'good' : 'bad';
-  const card = node('article', undefined, 'trial' + (missing ? ' invented' : ''));
-  card.style.setProperty('--delay', (batchIndex * 150) + 'ms');
-  const heading = node('header', undefined, 'trial-heading');
-  const title = node('h4', trial.claim.claim, 'trial-title');
-  title.id = 'reviewed-claim-' + (index + 1);
-  card.setAttribute('aria-labelledby', title.id);
-  heading.append(node('p', 'Claim ' + (index + 1), 'claim-number'),
-    badge(theme === 'good' ? 'Upheld' : theme === 'bad' ? 'Rejected' : 'Unverifiable', theme), title);
-  const evidence = node('section', undefined, 'trial-section');
+  const read = reading(trial);
+  const ruling = read.ruling;
+  const changed = read.missing || read.stretched || read.unreachable || ruling.verdict !== 'SUPPORTED';
+  const card = node('li', undefined, 'trial' + (changed ? ' changed' : ''));
+  card.style.setProperty('--delay', (batchIndex * 120) + 'ms');
+  const text = node('div', undefined, 'trial-text');
+  const docket = node('p', undefined, 'trial-docket');
   const source = sourceAddress(trial);
   const sourceLink = safeLink(source.url, source.label);
-  sourceLink.className = 'source-link';
   if (sourceLink.tagName === 'A') sourceLink.title = trial.source.title;
-  evidence.append(node('h5', 'Evidence'), sourceLink);
-  if (trial.source.title !== source.label) evidence.append(node('p', trial.source.title, 'meta'));
-  const citation = node('blockquote', undefined, 'quote');
-  citation.setAttribute('aria-label', 'Submitted quote');
-  citation.append(trial.claim.quote);
-  evidence.append(citation);
-  const checks = node('ol', undefined, 'check-line');
-  checks.setAttribute('aria-label', 'Evidence checks');
+  docket.append(node('span', 'CR-' + String(index + 1).padStart(2, '0')), sourceLink);
+  const title = node('h4', undefined, 'trial-title');
+  title.id = 'reviewed-claim-' + (index + 1);
+  card.setAttribute('aria-labelledby', title.id);
+  if (read.stretched) title.append(marked(trial.claim.claim, 'rl-del'), ' ', marked(check.matched_passage, 'rl-ins'));
+  else title.append(trial.claim.claim);
+  text.append(docket, title);
+
   const bundled = trial.evidence_origin === 'sample_snapshot';
-  const quoteFound = check.verdict === 'VERIFIED';
-  const fetchStatus = trial.fetched.status;
-  const readable = fetchStatus === 'OK';
-  const checksData = [
-    ['URL loads', bundled ? 'warn' : readable ? 'good' : 'warn',
-      bundled ? 'Bundled evidence' : readable ? 'Loaded' : fetchStatus.replaceAll('_', ' ').toLowerCase()],
-    ['Quote on page', quoteFound ? 'good' : missing ? 'bad' : 'warn',
-      quoteFound ? 'Exact match' : missing ? 'Not found' : unreachable ? 'Could not check' : 'Similar wording'],
-    ['Supports claim', theme, theme === 'good' ? 'Supported' : theme === 'bad' ? 'Rejected' :
-      ruling.verdict === 'PARTIALLY SUPPORTED' ? 'Partly supported' : 'Could not verify'],
-  ];
-  for (const [label, color, outcome] of checksData) {
-    const step = node('li');
-    step.append(icon(color), node('span', label), node('strong', outcome));
-    checks.append(step);
+  if (read.missing) {
+    const quote = node('blockquote', undefined, 'cited');
+    quote.append(marked('“' + trial.claim.quote + '”', 'rl-del'));
+    text.append(quote);
+  } else if (read.unreachable) {
+    text.append(node('blockquote', '“' + trial.claim.quote + '”', 'cited'));
+    const address = node('p', undefined, 'cited cited-url');
+    address.append(marked(trial.claim.citation, 'rl-dots'));
+    text.append(address);
+  } else if (check.matched_passage !== null) {
+    const passage = passageInContext(trial, read.stretched ? 90 : 65);
+    if (read.quote === 'PARAPHRASED') passage.querySelector('mark').className = 'rl-wave';
+    if (read.stretched) {
+      text.append(node('p', 'Inserted: what the source does say. Narrow the claim to this, or find better evidence.', 'meta'));
+    } else {
+      text.append(passage);
+    }
+    const where = node('details', undefined, 'details');
+    where.append(node('summary', 'Match details'), node('p', check.explanation),
+      node('p', 'Characters ' + check.start + '–' + check.end + ' of the fetched text (end excluded).', 'mono'));
+    text.append(where);
   }
-  evidence.append(checks);
-  if (missing) {
-    const reason = node('p', 'Quote not found on the page.', 'quote-reason');
-    if (bundled) reason.append(' Checked against the bundled excerpt.');
-    evidence.append(reason);
-  }
-  if (check.matched_passage !== null) {
-    const context = Array.from(trial.fetched.text);
-    const passage = node('blockquote', undefined, 'quote');
-    passage.append(context.slice(Math.max(0, check.start - 65), check.start).join(''),
-      node('mark', check.matched_passage), context.slice(check.end, check.end + 65).join(''));
-    const match = node('details', undefined, 'details');
-    match.append(node('summary', 'Matched passage'), passage, node('p', check.explanation, 'meta'),
-      node('p', 'Characters ' + check.start + '–' + check.end + ' (end excluded)', 'meta'));
-    evidence.append(match);
-  }
-  evidence.append(credibilityDetails(trial.credibility));
-  const roles = node('details', undefined, 'details trial-section');
-  roles.append(node('summary', 'Prosecution and defense'));
-  for (const role of [trial.prosecutor, trial.defender]) {
-    roles.append(node('h5', role.role === 'Prosecutor' ? 'Prosecution' : 'Defense'),
-      node('p', role.content?.argument || role.error || 'Unavailable'));
-  }
-  const judgment = node('section', undefined, 'trial-section ruling');
-  judgment.append(node('h5', 'Ruling'), node('p', ruling.ruling),
-    node('p', ruling.verdict + ' · ' + Math.round(ruling.confidence * 100) + '% confidence · ' +
-      ruling.basis.replaceAll('_', ' '), 'meta'));
-  for (const guard of ruling.guardrails) judgment.append(node('p', guard, 'meta'));
-  const trace = node('details', undefined, 'details meta');
+  text.append(credibilityDetails(trial.credibility));
+  const trace = node('details', undefined, 'details');
   trace.append(node('summary', 'Review trace'));
   const steps = node('ol');
-  for (const step of trial.trace) steps.append(node('li', step));
+  for (const step of [...trial.trace, ...ruling.guardrails]) steps.append(node('li', step));
   trace.append(steps);
-  card.append(heading, evidence, roles, judgment, trace);
+  text.append(trace);
+
+  const notes = node('div', undefined, 'trial-comments');
+  const [quoteText, quoteTheme, quoteGlyph] = QUOTE[read.quote] || [read.quote, 'warn', 'question'];
+  const codeNote = read.missing ? 'These words are not in the checked source text.' + (bundled ? ' Checked against the bundled excerpt.' : '') :
+    read.unreachable ? 'No readable text at this address.' : read.quote === 'PARAPHRASED' ? 'Similar wording only. Not counted as a verified quote.' :
+    'Exact wording found in the source.';
+  notes.append(comment('Code', badge(quoteText, quoteTheme, quoteGlyph), node('p', codeNote)));
+  for (const role of [trial.prosecutor, trial.defender]) {
+    const argument = role.content?.argument || role.error;
+    if (argument && ruling.basis !== 'code_guard') notes.append(comment(role.role, node('p', argument)));
+  }
+  const verdictText = ruling.basis === 'unavailable' ? 'Not assessed' : verdictLabel(ruling.verdict);
+  const judge = comment(read.locked ? 'Judge · set by code' : 'Judge', badge(verdictText, read.theme), node('p', ruling.ruling));
+  judge.append(node('p', read.locked ? 'The Judge cannot override this.' : Math.round(ruling.confidence * 100) + '% confidence', 'fine'));
+  for (const guard of ruling.guardrails) judge.append(node('p', guardText(guard), 'fine'));
+  notes.append(judge);
+  card.append(text, notes);
   return card;
+}
+
+const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
+
+function caseHeadline(caseFile) {
+  const reads = caseFile.trials.map(reading);
+  const missing = reads.filter(item => item.missing).length;
+  const stretched = reads.filter(item => item.stretched).length;
+  const unreachable = reads.filter(item => item.unreachable).length;
+  const supported = reads.filter(item => item.ruling.verdict === 'SUPPORTED').length;
+  const findings = [];
+  if (missing) findings.push(missing === 1 ? '1 quotation is not in its source' : missing + ' quotations are not in their sources');
+  if (stretched) findings.push(stretched === 1 ? '1 real quotation is stretched too far' : stretched + ' real quotations are stretched too far');
+  if (unreachable) findings.push(plural(unreachable, 'source could not be read', 'sources could not be read'));
+  if (supported) findings.push(plural(supported, 'claim is supported', 'claims are supported'));
+  if (caseFile.status === 'running') return ['Reviewing ' + plural(caseFile.summary.total, 'claim', 'claims') + '…', findings.join(' · ')];
+  if (caseFile.status === 'cancelled') return ['Review stopped', findings.join(' · ')];
+  if (!reads.length) return ['No claims were reviewed', ''];
+  if (findings.length && (missing || stretched)) return [findings[0] + '.', findings.slice(1).join(' · ')];
+  if (supported === reads.length) return [reads.length === 1 ? 'The citation holds up.' : 'Every citation holds up.', ''];
+  return [findings[0] ? findings[0] + '.' : 'Review complete.', findings.slice(1).join(' · ')];
+}
+
+function quoteTally(summary) {
+  const list = node('dl', undefined, 'tally');
+  list.setAttribute('aria-label', 'Quote checks, run in code');
+  for (const [verdict, count] of [
+    ['VERIFIED', summary.verified], ['PARAPHRASED', summary.paraphrased],
+    ['NOT FOUND', summary.not_found], ['SOURCE UNREACHABLE', summary.source_unreachable],
+  ]) {
+    const [label, theme, glyph] = QUOTE[verdict];
+    const item = node('div', undefined, theme + (count ? '' : ' zero'));
+    const term = node('dt');
+    term.append(icon(glyph), label);
+    item.append(term, node('dd', count));
+    list.append(item);
+  }
+  return list;
 }
 
 function renderCase(caseFile) {
@@ -406,14 +530,16 @@ function renderCase(caseFile) {
   const summary = caseFile.summary;
   const ending = caseFile.status !== 'running';
   const evidence = caseFile.evidence_origin === 'sample_snapshot' ? 'Bundled sample evidence' : 'Live source fetch';
-  const progress = summary.completed + ' of ' + summary.total + ' claims reviewed · ' +
-    caseFile.status + ' · ' + caseFile.mode + ' model · ' + evidence;
+  const mode = { mock: 'scripted responses', live: 'live model', degraded: 'model partly unavailable' }[caseFile.mode] || caseFile.mode;
+  const progress = summary.completed + ' of ' + summary.total + ' claims reviewed · ' + mode + ' · ' + evidence;
   if ($('case-status').textContent !== progress) status('case-status', progress, caseFile.status === 'error');
-  const stage = caseFile.status === 'complete' ? 3 :
-    summary.completed > 0 ? (summary.completed >= summary.total / 2 ? 2 : 1) : 0;
+  const stage = caseFile.status === 'complete' ? 4 :
+    summary.completed > 0 ? (summary.completed >= summary.total / 2 ? 3 : 2) : 1;
   paintProgress(stage, ending);
   $('stop').hidden = ending;
   $('export').hidden = !ending;
+  $('json-link').hidden = !ending || !!caseFile.markdown;
+  $('json-link').href = '/api/cases/' + caseFile.id;
   const revision = [caseFile.id, caseFile.status, caseFile.mode, summary.completed].join(':');
   if (current.dataset.revision === revision) return;
   if (state.reportUrl) URL.revokeObjectURL(state.reportUrl);
@@ -424,19 +550,17 @@ function renderCase(caseFile) {
   current.dataset.revision = revision;
   if (current.dataset.case !== caseFile.id) {
     current.dataset.case = caseFile.id;
-    current.replaceChildren(node('h3', caseFile.title, 'case-title'), node('div', undefined, 'stats'),
-      node('div', undefined, 'case-notices'), node('div', undefined, 'trial-list'));
+    const headline = node('h3', undefined, 'case-headline');
+    headline.tabIndex = -1;
+    const summaryBlock = node('div', undefined, 'case-summary');
+    summaryBlock.append(headline, node('p', undefined, 'case-sub'), node('p', caseFile.title, 'case-meta'), node('div', undefined, 'bench'));
+    current.replaceChildren(summaryBlock, node('div', undefined, 'case-notices'), node('ol', undefined, 'trial-list'));
   }
-  const stats = current.querySelector('.stats');
-  stats.replaceChildren();
-  for (const [label, count] of [
-    ['Verified', summary.verified], ['Similar', summary.paraphrased],
-    ['Missing', summary.not_found], ['Unreachable', summary.source_unreachable],
-  ]) {
-    const stat = node('div', undefined, 'stat');
-    stat.append(node('strong', count), label);
-    stats.append(stat);
-  }
+  const [headlineText, subText] = caseHeadline(caseFile);
+  current.querySelector('.case-headline').textContent = headlineText;
+  current.querySelector('.case-sub').textContent = subText;
+  current.querySelector('.case-sub').hidden = !subText;
+  current.querySelector('.bench').replaceChildren(quoteTally(summary));
   const notices = current.querySelector('.case-notices');
   notices.replaceChildren(...caseFile.warnings.map(warning => node('p', warning, 'meta')));
   if (caseFile.error) notices.append(node('p', caseFile.error, 'status-text error'));
@@ -497,9 +621,12 @@ async function startCase(path, data) {
   updateButtons();
   offerRetry(null);
   $('export').hidden = true;
+  $('json-link').hidden = true;
   paintProgress(0);
   status('case-status', 'Reading sources and preparing the review…');
-  $('file-title').scrollIntoView({ block: 'nearest' });
+  const stacked = matchMedia('(max-width: 959px)').matches;
+  $('case-file').scrollIntoView({ block: stacked ? 'start' : 'nearest',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   try {
     const created = await api(path, 'POST', data);
     state.active = created.id;
@@ -521,8 +648,22 @@ async function startCase(path, data) {
 }
 
 const startDemo = () => startCase('/api/cases/demo', { force_mock: $('mock').checked });
-$('demo-button').addEventListener('click', startDemo);
 $('empty-demo-button').addEventListener('click', startDemo);
+$('play-trial').addEventListener('click', () => {
+  const [action] = primaryAction();
+  if (action === 'review') $('case-form').requestSubmit();
+  else if (action === 'search') {
+    if (!$('search-form').reportValidity()) return;
+    activateTab('tab-research');
+    $('search-form').requestSubmit();
+    $('intake').scrollIntoView({ block: 'start' });
+  } else startDemo();
+});
+$('reset-trial').addEventListener('click', () => {
+  $('query').value = '';
+  $('query').dispatchEvent(new Event('input'));
+  document.dispatchEvent(new CustomEvent('courtroom:reset'));
+});
 document.addEventListener('courtroom:reset', () => {
   if (state.busy) return;
   const caseBody = $('case-body');
@@ -534,6 +675,7 @@ document.addEventListener('courtroom:reset', () => {
   $('empty-demo-button').addEventListener('click', startDemo);
   $('case-progress').hidden = true;
   $('export').hidden = true;
+  $('json-link').hidden = true;
   $('stop').hidden = true;
   offerRetry(null);
   status('case-status', '');
@@ -582,23 +724,57 @@ function modelStatus(label, phase) {
   $('provider').dataset.state = phase;
 }
 
-$('mock').addEventListener('change', () => {
-  if ($('provider').dataset.available === 'true') {
-    modelStatus($('mock').checked ? 'Scripted mode' : 'Model ready', $('mock').checked ? 'scripted' : 'ready');
-  }
-});
+const modeNotes = {
+  scripted: 'The Prosecutor, Defender and Judge use scripted text. Nothing is sent to a model. Quote checks still run in code.',
+  live: 'Claims and source excerpts go to the configured model provider. Quote checks still run in code.',
+  none: 'No model key is configured, so scripted responses are the only option. Quote checks still run in code.',
+  hosted: 'This hosted demo uses scripted responses. Run CourtRoom locally with a model key for live arguments.',
+  offline: 'CourtRoom could not reach its server, so the model status is unknown.',
+};
 
-api('/api/health', 'GET', undefined, AbortSignal.timeout(4400)).then(health => {
-  const live = health.courtroom_mode === 'live';
+function syncMode(note) {
+  const scripted = $('mock').checked;
+  if ($('provider').dataset.available === 'true') {
+    modelStatus(scripted ? 'Scripted mode' : 'Live model', scripted ? 'scripted' : 'ready');
+    $('mode-note').textContent = modeNotes[scripted ? 'scripted' : 'live'];
+  } else if (note) $('mode-note').textContent = modeNotes[note];
+}
+
+$('mock').addEventListener('change', () => syncMode());
+
+const health = api('/api/health', 'GET', undefined, AbortSignal.timeout(4400)).then(health => {
+  if (health.exa_configured) searchSources = 'Exa, OpenAlex and Crossref';
+  updateButtons();
+  const live = health.courtroom_mode === 'live' && !health.hosted_demo;
   $('provider').dataset.available = String(live);
-  modelStatus(live && !$('mock').checked ? 'Model ready' : 'Scripted mode',
-    live && !$('mock').checked ? 'ready' : 'scripted');
-  if (health.hosted_demo) {
-    $('mock').checked = true;
-    $('mock').disabled = true;
-    document.querySelector('.model-note').textContent =
-      'Live mode is available when running CourtRoom locally with a model key.';
+  $('mock').disabled = !live;
+  $('mock').checked = !live;
+  if (live) syncMode();
+  else {
+    modelStatus('Scripted mode', 'scripted');
+    syncMode(health.hosted_demo ? 'hosted' : 'none');
   }
 }).catch(() => {
-  modelStatus('Model unavailable', 'unavailable');
+  modelStatus('Server unreachable', 'unavailable');
+  syncMode('offline');
 });
+updateButtons();
+
+// Arrivals from the landing page: /app?q=… searches or audits, /app#sample runs the sample case.
+const arrival = new URLSearchParams(location.search).get('q')?.trim();
+if (arrival) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  const looksLikeAnswer = /https?:\/\/|\b10\.\d{4,9}\//.test(arrival) && /["“]/.test(arrival);
+  if (looksLikeAnswer) {
+    activateTab('tab-audit');
+    $('answer').value = arrival.slice(0, 16000);
+    $('extract').click();
+  } else {
+    $('query').value = arrival;
+    $('query').dispatchEvent(new Event('input'));
+    $('search-form').requestSubmit();
+  }
+} else if (location.hash === '#sample') {
+  history.replaceState(null, '', location.pathname + '#trial');
+  health.finally(startDemo);
+}

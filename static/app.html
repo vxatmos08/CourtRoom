@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef0f3">
+  <title>CourtRoom · Check citations</title>
+  <link rel="icon" href="/static/icons.svg#mark" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/views.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="/"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mark"/></svg>CourtRoom</a>
+      <nav class="topnav views" aria-label="Workspace">
+        <a href="#trial" data-view="trial" aria-current="page">Check</a>
+        <a href="#evaluation" data-view="evaluation">Evaluation</a>
+        <a href="#numbers" data-view="numbers">Numbers</a>
+      </nav>
+      <div class="utility">
+        <span id="provider" class="provider" data-state="pending" role="status"><span class="provider-dot" aria-hidden="true"></span><span id="provider-label">Checking model</span></span>
+        <a class="docs-link optional" href="/docs">API docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div id="trial-view" class="court-view">
+      <section class="console" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="console-title"><span class="visually-hidden">Check a citation before you cite it.</span><span aria-hidden="true">Check a citation before you <span class="rl-del">trust</span> <span class="rl-ins">cite</span> it.</span></h1>
+        <form id="search-form" class="ask">
+          <label for="query" class="visually-hidden">Research question or claim</label>
+          <textarea id="query" rows="2" minlength="3" maxlength="30000" required aria-describedby="query-help query-count" placeholder="Ask a research question, e.g. Does remote work increase productivity?"></textarea>
+          <div class="ask-row">
+            <p id="query-help" class="ask-hint">Leave this blank to run the sample case, or enter a question to find sources.</p>
+            <span id="query-count" class="ask-count mono num">0 / 2,000 words</span>
+            <button id="reset-trial" class="button" type="button" hidden>Reset</button>
+            <button id="play-trial" class="button primary" type="button">Run sample case</button>
+          </div>
+        </form>
+        <div class="presets">
+          <span class="meta">Try</span>
+          <button class="chip court-preset" type="button" data-question="Does remote work increase productivity?">Remote work and productivity</button>
+          <button class="chip court-preset" type="button" data-question="How does sleep affect working memory?">Sleep and working memory</button>
+          <a id="audit-link" class="preset-link" href="#intake">Or audit a pasted AI answer</a>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section id="intake" class="desk" aria-labelledby="intake-title">
+          <h2 id="intake-title" class="desk-title">Evidence</h2>
+          <div class="tabs" role="tablist" aria-label="Evidence intake">
+            <button id="tab-research" type="button" role="tab" aria-selected="true" aria-controls="research">Research a question</button>
+            <button id="tab-audit" type="button" role="tab" aria-selected="false" aria-controls="audit" tabindex="-1">Audit an answer</button>
+          </div>
+          <section id="research" role="tabpanel" aria-labelledby="tab-research">
+            <p id="search-status" class="status-text" role="status">Ask a question above. Sources appear here, with passages you can check.</p>
+            <button id="search-retry" type="button" class="button" hidden>Retry search</button>
+            <ol id="sources" class="results" aria-label="Sources"></ol>
+            <section id="reader" class="reader" hidden aria-labelledby="reader-title">
+              <h3 id="reader-title" class="reader-title">Read source</h3>
+              <p id="reader-status" class="status-text" role="status"></p>
+              <button id="reader-retry" type="button" class="button" hidden>Retry source</button>
+              <textarea id="reader-text" rows="9" readonly aria-label="Fetched source text" hidden></textarea>
+              <button id="use-passage" type="button" class="button" hidden>Check selected passage</button>
+            </section>
+          </section>
+          <section id="audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+            <label for="answer">Paste an AI answer with quotes and citation links</label>
+            <textarea id="answer" rows="6" maxlength="16000" placeholder='The study reported improved retention: “Participants recalled more words after a full night of sleep.” [Study](https://example.edu/paper)'></textarea>
+            <div class="row"><button id="extract" class="button" type="button">Extract citations</button>
+            <button id="sample-text" class="text-button" type="button">Load sample answer</button></div>
+          </section>
+          <p id="editor-status" class="status-text" role="status"></p>
+
+          <form id="case-form" class="claims-form">
+            <div class="editor-heading"><h3>Claims to check</h3><button id="add-claim" class="text-button" type="button">Add claim</button></div>
+            <div id="claims"></div>
+            <div class="review-controls">
+              <button id="submit-case" class="button primary" type="submit" aria-describedby="review-help" disabled>Start review</button>
+              <p id="review-help" class="meta">Add a claim to start.</p>
+            </div>
+          </form>
+          <div class="model-disclosure">
+            <label class="switch">
+              <input id="mock" type="checkbox" role="switch" checked disabled aria-describedby="mode-note">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>Scripted arguments</span>
+            </label>
+            <p id="mode-note" class="meta">Checking whether a model is configured…</p>
+          </div>
+        </section>
+
+        <section id="case-file" class="sheet case" aria-labelledby="file-title">
+          <header class="case-head">
+            <h2 id="file-title" class="case-title">Case file</h2>
+            <div class="row"><button id="stop" type="button" class="button" hidden>Stop</button><a id="json-link" class="button" target="_blank" rel="noopener" hidden>JSON</a><a id="export" class="button" hidden>Download Markdown</a></div>
+          </header>
+          <ol id="case-progress" class="phases mono" aria-label="Review progress" hidden>
+            <li>Reading sources</li><li>Checking quotes</li><li>Arguing</li><li>Ruling</li>
+          </ol>
+          <p id="case-status" class="status-text case-status" role="status" aria-live="polite"></p>
+          <button id="case-retry" type="button" class="button" hidden>Retry</button>
+          <div id="case-body">
+            <div class="empty">
+              <p class="empty-lede">Nothing on file yet.</p>
+              <p class="meta">The sample case has four claims from one AI answer. One quotation is invented, and one real quotation is stretched past what it says.</p>
+              <ol class="empty-legend" aria-label="How results are marked">
+                <li><span class="rl-del">struck</span> not in the source, or not supported</li>
+                <li><span class="rl-ins">inserted</span> what the source does say</li>
+                <li><span class="rl-dots">dotted</span> source couldn’t be read</li>
+              </ol>
+              <button class="text-button" id="empty-demo-button" type="button">Run the sample case</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="evaluation-view" class="court-view" aria-labelledby="eval-title" hidden>
+      <header class="screen-heading">
+        <h1 id="eval-title">Same evidence, different delivery</h1>
+        <p>Compare every sample citation with the subset that passes the exact quote check.</p>
+      </header>
+      <p class="notice">Bundled sample comparison. It measures quote checks on this case only. There is no held-out model evaluation.</p>
+      <div class="eval-grid">
+        <div class="stack">
+          <section class="sheet pad">
+            <div class="case-head"><h2>Bare vs harnessed</h2><button id="run-eval" class="button primary" type="button">Run sample comparison</button></div>
+            <p class="meta eval-define"><strong>Bare</strong> delivers every citation the answer contains. <strong>Harnessed</strong> delivers only citations whose quotation passed the exact quote check in code.</p>
+            <p id="eval-status" role="status" class="meta">Run the comparison to calculate the bars.</p>
+            <div id="eval-bars"></div>
+          </section>
+          <section class="sheet pad"><h2>Unseen claims</h2><p class="meta">No held-out run is available. This bundled case cannot show whether the rules improve results on new claims.</p></section>
+        </div>
+        <aside class="sheet pad">
+          <h2>Rules of evidence</h2>
+          <ol class="rule-list"><li>Read the cited source before counting it as evidence.</li><li>Count exact wording as a verified quote. Report similar wording separately.</li><li>Report unreadable sources separately from missing quotes.</li><li>Keep the quote check and the Judge’s ruling separate.</li></ol>
+          <p class="meta">These are fixed checks. This demo does not learn or replay new rules.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="numbers-view" class="court-view" aria-labelledby="numbers-title" hidden>
+      <header class="screen-heading"><h1 id="numbers-title">Recompute a numeric claim</h1><p>Use the bundled synthetic dataset to check a growth claim.</p></header>
+      <form id="numbers-form" class="sheet pad number-claim">
+        <label for="claimed-growth">Claim: the Region A sample index grew by this percentage from 2015 to 2023.</label>
+        <input id="claimed-growth" type="number" min="-100" max="100000" step="any" value="40" required>
+        <button type="submit" class="button primary">Recompute</button>
+      </form>
+      <div id="number-result" class="sheet pad number-result" aria-live="polite" hidden>
+        <div><p class="number-label">The claim says</p><strong id="claimed-display"></strong></div>
+        <div><p class="number-label">The data says</p><strong id="computed-display"></strong></div>
+        <p id="number-decision"></p>
+      </div>
+      <div class="eval-grid">
+        <div class="stack">
+          <section class="sheet pad"><h2>Calculation</h2><pre class="code-block"><code>const change = (end - start) / start * 100;</code></pre></section>
+          <section class="sheet pad"><h2>Console</h2><pre id="numbers-console" class="code-block">Choose Recompute to run the calculation.</pre></section>
+        </div>
+        <div class="stack">
+          <section class="sheet pad"><h2>Code checks</h2><ul id="numbers-checks" class="rule-list check-list"><li>Awaiting a calculation.</li></ul></section>
+          <section class="sheet pad"><h2>Claimed vs recomputed</h2><div id="numbers-bars"><p class="meta">The chart appears after recomputing.</p></div><a class="text-button" href="/static/sample-index.csv" download>Download sample CSV</a></section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>CourtRoom · 3larpers</span><span class="spacer"></span><a href="/">About</a><a href="https://github.com/vxatmos08/CourtRoom">GitHub</a><a href="/docs">API docs</a></footer>
+</body>
+</html>

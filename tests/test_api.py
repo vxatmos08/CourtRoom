@@ -78,10 +78,13 @@ async def test_case_payloads_cannot_supply_their_own_source_snapshots(client):
     assert (await client.delete('/api/cases/does-not-exist')).status_code == 404
 
 
-async def test_home_serves_the_workspace_and_its_script(client):
-    response = await client.get('/')
+async def test_home_explains_the_product_and_hands_off_to_the_workspace(client):
+    landing = await client.get('/')
+    assert landing.status_code == 200
+    assert 'action="/app"' in landing.text and 'href="/app#sample"' in landing.text
+    response = await client.get('/app')
     assert response.status_code == 200
-    assert 'id="demo-button"' in response.text
+    assert 'id="play-trial"' in response.text and 'id="empty-demo-button"' in response.text
     script = await client.get('/static/app.js')
     assert script.status_code == 200 and 'startCase' in script.text
 

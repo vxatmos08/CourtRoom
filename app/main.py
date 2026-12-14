@@ -23,6 +23,7 @@ from app.verifier import verify_quote
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.hosted_demo = os.getenv('VERCEL') == '1' or os.getenv('COURTROOM_PUBLIC_DEMO') == '1'
+    # The hosted demo drops model and paid-search keys, except Exa: set EXA_API_KEY on Vercel to opt in.
     app.state.settings = (
         Settings(_env_file=None, openai_api_key='', deepseek_api_key='',
                  tavily_api_key='', openalex_api_key='')
@@ -48,11 +49,17 @@ async def home():
     return FileResponse(ROOT / 'static' / 'index.html')
 
 
+@app.get('/app', include_in_schema=False)
+async def workspace():
+    return FileResponse(ROOT / 'static' / 'app.html')
+
+
 @app.get('/api/health')
 async def health(request: Request):
     settings = request.app.state.settings
     return {'status': 'ok', 'milestone': 'G3',
             'tavily_configured': bool(settings.tavily_api_key.get_secret_value()),
+            'exa_configured': bool(settings.exa_api_key.get_secret_value()),
             'deepseek_configured': bool(settings.deepseek_api_key.get_secret_value()),
             'openai_configured': bool(settings.openai_api_key.get_secret_value().strip()),
             'llm_provider': settings.llm_provider,

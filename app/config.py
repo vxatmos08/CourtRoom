@@ -16,5 +16,6 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = Field(default=SecretStr(''), repr=False)
     openai_model: str = 'gpt-5-mini'
     tavily_api_key: SecretStr = Field(default=SecretStr(''), repr=False)
+    exa_api_key: SecretStr = Field(default=SecretStr(''), repr=False)
     openalex_api_key: SecretStr = Field(default=SecretStr(''), repr=False)
     research_contact_email: str = 'neelavahalder.26@gmail.com'

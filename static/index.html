@@ -3,198 +3,240 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ee">
-  <title>CourtRoom · Citation review</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap">
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/court.css">
-  <script type="module" src="/static/app.js"></script>
-  <script type="module" src="/static/views.js"></script>
+  <meta name="theme-color" content="#eef0f3">
+  <title>CourtRoom · Put your citations on trial</title>
+  <meta name="description" content="CourtRoom checks whether an AI's citations are real: code confirms the quoted words are in the source, then a Prosecutor, a Defender and a Judge argue whether they support the claim.">
+  <link rel="icon" href="/static/icons.svg#mark" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/landing.css">
+  <script type="module" src="/static/landing.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to workspace</a>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <a class="wordmark" href="/" aria-label="CourtRoom home"><span class="seal" aria-hidden="true">⚖︎</span>Courtroom</a>
-      <nav class="court-nav" aria-label="Workspace">
-        <a href="#trial" data-view="trial" aria-current="page">Trial</a>
-        <a href="#evaluation" data-view="evaluation">Eval and rules</a>
-        <a href="#numbers" data-view="numbers">Numbers mode <small>Stretch</small></a>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="/"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mark"/></svg>CourtRoom</a>
+      <nav class="topnav" aria-label="Site">
+        <a class="optional" href="#how">How it works</a>
+        <a class="optional" href="#sources">Sources</a>
+        <a class="optional" href="#agents">API</a>
+        <a href="https://github.com/vxatmos08/CourtRoom" aria-label="CourtRoom on GitHub"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#github"/></svg><span class="optional">GitHub</span></a>
       </nav>
-      <div class="utility">
-        <span id="provider" class="provider" data-state="pending" role="status"><span class="provider-dot" aria-hidden="true"></span><span id="provider-label">Checking model</span></span>
-        <a class="docs-link" href="/docs">API docs</a>
-      </div>
+      <a class="button primary" href="/app">Open the app</a>
     </div>
   </header>
-  <main id="main" class="wrap">
-    <div id="trial-view" class="court-view">
-      <section class="panel trial-command" aria-labelledby="hero-title">
-        <h1 id="hero-title" class="court-kicker">Claim on trial</h1>
-        <div class="trial-input">
-          <form id="search-form">
-            <label for="query" class="sr-only">Research question</label>
-            <textarea id="query" rows="2" minlength="3" maxlength="30000" required aria-describedby="query-help query-count" placeholder="Enter a research question or claim"></textarea>
-          </form>
-          <div class="actions trial-buttons">
-            <button id="play-trial" class="button primary" type="button">Play trial</button>
-            <button id="step-trial" class="button outline" type="button">Step</button>
-            <button id="reset-trial" class="button outline" type="button">Reset</button>
-          </div>
-        </div>
-        <div class="query-meta">
-          <p id="query-help" class="meta">Enter a question to find sources, or leave it blank to play the sample.</p>
-          <span id="query-count" class="meta">0 / 2,000 words</span>
-        </div>
-        <div class="trial-options">
-          <div class="court-segment" role="group" aria-label="Evidence view">
-            <button class="button" id="show-harness" aria-pressed="true" type="button">Harnessed</button>
-            <button class="button" id="show-bare" aria-pressed="false" type="button">Bare</button>
-          </div>
-          <button id="rules-toggle" class="button outline" type="button" aria-pressed="true">Evidence filter: On</button>
-          <span class="meta">Try:</span>
-          <button class="button outline court-preset" type="button" data-question="Does remote work increase productivity?">Remote work and productivity</button>
-          <button class="button outline court-preset" type="button" data-question="How does sleep affect working memory?">Sleep and memory</button>
-          <label class="replay-label">Replay <select id="run-picker"><option value="sample">Bundled sample</option></select></label>
-        </div>
-        <div class="trial-options trial-links">
-          <span id="trial-playback" class="meta" role="status">Waiting for the first submission.</span>
-          <button id="demo-button" class="text-button" type="button">Run sample case</button>
-          <a id="audit-link" class="quiet-link" href="#intake">Audit an answer</a>
-        </div>
-      </section>
-      <div class="trial-board">
-        <section class="panel score-panel"><h2 class="court-kicker">Prosecution · challenges the claim</h2><div id="prosecution-counts" class="score-counts"></div></section>
-        <section class="panel score-panel"><h2 class="court-kicker">Defense · supports the claim</h2><div id="defense-counts" class="score-counts"></div></section>
-        <section class="panel judge-panel"><h2 class="court-kicker">Judge · checks every citation</h2><p id="judge-console" role="status">Waiting for the first submission.</p></section>
-      </div>
-      <div class="trial-board trial-record">
-        <section><h2>Prosecution</h2><div id="prosecution-list" class="argument-list"></div></section>
-        <section><h2>Defense</h2><div id="defense-list" class="argument-list"></div></section>
-        <section class="panel activity-panel"><h2>Activity</h2><ol id="trial-activity" aria-label="Latest activity"></ol></section>
-      </div>
-      <section class="panel verdict-panel" aria-labelledby="verdict-heading">
-        <div><p class="court-kicker">Verdict</p><h2 id="verdict-heading">Pending</h2><p id="verdict-note" class="meta">Run a trial to see the ruling.</p></div>
-        <div><h3 class="court-kicker">Evidence reviewed</h3><pre id="verdict-summary">Waiting for evidence.</pre><p class="meta">Both sides share the same citation checks. The display filter controls which quotes count as delivered.</p></div>
-      </section>
 
-    <div class="workspace">
-      <section id="intake" class="panel intake" aria-labelledby="intake-title">
-        <div class="panel-heading"><p class="eyebrow">Evidence intake</p><h2 id="intake-title">Build a case</h2></div>
-        <div class="tabs" role="tablist" aria-label="Evidence intake">
-          <button id="tab-research" type="button" role="tab" aria-label="Research a question" aria-selected="true" aria-controls="research" aria-describedby="research-description"><span>Research a question</span><small id="research-description">Find published sources</small></button>
-          <button id="tab-audit" type="button" role="tab" aria-label="Audit an answer" aria-selected="false" aria-controls="audit" aria-describedby="audit-description" tabindex="-1"><span>Audit an answer</span><small id="audit-description">Check pasted citations</small></button>
-        </div>
-        <section id="research" role="tabpanel" aria-labelledby="tab-research">
-          <p class="meta">Search from the claim above, then choose a source passage to review.</p>
-          <button id="search-button" form="search-form" type="submit" class="button outline">Find sources</button>
-          <p id="search-status" class="status-text" role="status"></p>
-          <button id="search-retry" type="button" class="button outline" hidden>Retry search</button>
-          <div id="sources" class="source-list"></div>
-          <section id="reader" class="reader" hidden aria-labelledby="reader-title">
-            <h3 id="reader-title">Read source</h3>
-            <p id="reader-status" class="status-text" role="status"></p>
-            <button id="reader-retry" type="button" class="button outline" hidden>Retry source</button>
-            <textarea id="reader-text" rows="7" readonly aria-label="Fetched source text" hidden></textarea>
-            <button id="use-passage" type="button" class="button outline" hidden>Use selected passage</button>
-          </section>
-        </section>
-        <section id="audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
-          <label for="answer">Paste an answer with quotes and citation links</label>
-          <textarea id="answer" rows="4" maxlength="16000" placeholder='The study reported improved retention: “Participants recalled more words after a full night of sleep.” [Study](https://example.edu/paper)'></textarea>
-          <div class="actions"><button id="extract" class="button outline" type="button">Extract citations</button>
-          <button id="sample-text" class="text-button" type="button">Load sample answer</button></div>
-        </section>
-        <p id="editor-status" class="status-text" role="status"></p>
-        <form id="case-form">
-          <div class="editor-heading"><h3>Claims to review</h3><button id="add-claim" class="button ghost" type="button">Add claim</button></div>
-          <div id="claims"></div>
-          <div class="review-controls">
-            <button id="submit-case" class="button outline" type="submit" aria-describedby="review-help" disabled>Start review</button>
-            <p id="review-help" class="meta">Add a claim to start.</p>
-          </div>
-        </form>
-        <div class="model-disclosure">
-          <label class="mock-option">
-            <input id="mock" type="checkbox" role="switch" aria-describedby="demo-disclosure live-disclosure">
-            <span class="switch-track" aria-hidden="true"></span>
-            <span>Demo mode</span>
-          </label>
-          <p id="demo-disclosure"><strong>Scripted responses.</strong> Nothing is sent to a model.</p>
-          <p id="live-disclosure" class="model-note"><strong>Live mode.</strong> Claims and source excerpts go to the configured model provider.</p>
-        </div>
-      </section>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="hero-title">
+        <span class="visually-hidden">Put your citations on trial.</span>
+        <span aria-hidden="true"><span class="rl-del h-del">Trust</span> <span class="rl-ins h-ins">Put</span> your citations <span class="rl-ins h-ins">on trial</span>.</span>
+      </h1>
+      <p class="hero-lede">AI answers come with citations that look right. CourtRoom opens each source, <strong>checks in code that the quoted words are really there</strong>, then has a Prosecutor, a Defender and a Judge argue whether those words support the claim.</p>
 
-      <section class="panel file" aria-labelledby="file-title">
-        <div class="panel-heading file-heading">
-          <div><p class="eyebrow">Citation review</p><h2 id="file-title">Case file</h2></div>
-          <div class="actions"><button id="stop" type="button" class="button outline" hidden>Stop</button><a id="export" class="button outline" hidden>Download Markdown</a></div>
+      <form class="ask" action="/app" method="get" role="search">
+        <label class="visually-hidden" for="ask-q">Research question or AI answer</label>
+        <textarea id="ask-q" name="q" rows="2" maxlength="16000" placeholder="Ask a research question, or paste an AI answer with its citations"></textarea>
+        <div class="ask-row">
+          <p class="ask-hint">Searches OpenAlex and Crossref, plus Exa when a key is configured. Pasted answers are split into claims.</p>
+          <button class="button primary" type="submit">Check sources <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></button>
         </div>
-        <ol id="case-progress" class="case-progress" aria-label="Review progress" hidden>
-          <li>Reading sources</li><li>Checking quotes</li><li>Ruling</li>
+      </form>
+      <p class="hero-alt"><a href="/app#sample">Run the sample case</a> <span aria-hidden="true">·</span> free, no account, open source</p>
+    </section>
+
+    <section class="exhibit wrap" aria-labelledby="sample-title">
+      <article class="sheet" data-reveal>
+        <header class="sheet-head">
+          <div>
+            <h2 id="sample-title" class="sheet-title">One AI answer, marked up</h2>
+            <p class="sheet-sub">Four citations. Two hold up on the quote, one quote was invented, one source doesn’t exist.</p>
+          </div>
+          <dl class="sheet-tally mono" aria-label="Quote checks">
+            <div><dt>Verified</dt><dd class="num">2</dd></div>
+            <div><dt>Not found</dt><dd class="num">1</dd></div>
+            <div><dt>Unreachable</dt><dd class="num">1</dd></div>
+          </dl>
+        </header>
+
+        <ol class="changes">
+          <li class="change unchanged">
+            <div class="change-text">
+              <p class="docket mono">CR-01</p>
+              <p class="claim">Ioannidis argues that study power and bias affect the probability a research claim is true.</p>
+              <blockquote class="cited">“<span class="rl-kept">The probability that a research claim is true may depend on study power and bias</span>”</blockquote>
+            </div>
+            <div class="comments">
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> Exact match, characters <span class="num">0–80</span>.</p></div>
+              <div class="comment"><p class="author mono">Defender</p><p>The excerpt directly mentions study power and bias as factors in the probability of a true claim.</p></div>
+              <div class="comment"><p class="author mono">Judge</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Supported</span> The excerpt supports this narrow statement. Confidence capped at 60%: only the excerpt was read.</p></div>
+            </div>
+          </li>
+
+          <li class="change">
+            <div class="change-text">
+              <p class="docket mono">CR-02</p>
+              <p class="claim">Ioannidis says publication guarantees every research result is correct.</p>
+              <blockquote class="cited"><span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>“Every published research finding is guaranteed to be correct.”</span></blockquote>
+            </div>
+            <div class="comments">
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Not found</span> These words are not in the source text.</p></div>
+              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Miscited</span> Set by code. The Judge cannot override a missing quote.</p></div>
+            </div>
+          </li>
+
+          <li class="change">
+            <div class="change-text">
+              <p class="docket mono">CR-03</p>
+              <p class="claim"><span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>This sentence proves that every scientific result is false in every field.</span> <span class="rl-ins" data-insert><span class="visually-hidden">Inserted: </span>The probability that a research claim is true may depend on study power and bias.</span></p>
+              <p class="meta">Inserted: what the source does say. Narrow the claim to this, or find better evidence.</p>
+            </div>
+            <div class="comments">
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> The quote is real.</p></div>
+              <div class="comment"><p class="author mono">Prosecutor</p><p>The quotation exists but does not prove that every result is false.</p></div>
+              <div class="comment"><p class="author mono">Defender</p><p>A real quotation exists, but the universal conclusion exceeds its wording.</p></div>
+              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Unsupported</span> A real quote, stretched too far.</p></div>
+            </div>
+          </li>
+
+          <li class="change">
+            <div class="change-text">
+              <p class="docket mono">CR-04</p>
+              <p class="claim">A new paper proves citation checks eliminate all research errors.</p>
+              <p class="cited cited-link mono"><span class="rl-dots"><span class="visually-hidden">Unreadable source: </span>doi.org/10.0000/courtroom-deliberately-fabricated-demo</span></p>
+            </div>
+            <div class="comments">
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#question"/></svg>Source unreachable</span> No readable text at this address.</p></div>
+              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Unsupported</span> Set by code. Nothing can be supported without a readable source.</p></div>
+            </div>
+          </li>
         </ol>
-        <p id="case-status" class="status-text" role="status" aria-live="polite"></p>
-        <button id="case-retry" type="button" class="button outline" hidden>Retry</button>
-        <div id="case-body">
-          <div class="empty">
-            <div class="empty-heading"><span class="section-sign" aria-hidden="true">§</span><div><h3>No case opened yet</h3><p class="meta">A completed case looks like this.</p></div></div>
-            <div class="case-skeleton" aria-hidden="true"><div><span>Claim</span><i></i></div><div><span>Prosecution</span><i></i></div><div><span>Defense</span><i></i></div><div><span>Ruling</span><i></i></div></div>
-            <button class="button outline" id="empty-demo-button" type="button">Run sample case</button>
-          </div>
-        </div>
-      </section>
-    </div>
-    </div>
 
-    <section id="evaluation-view" class="court-view" aria-labelledby="eval-title" hidden>
-      <header class="screen-heading">
-        <h1 id="eval-title">Same evidence. Different delivery.</h1>
-        <p>Compare all sample citations with the subset that passes the exact quote check.</p>
-      </header>
-      <div class="court-notice">Bundled sample comparison. Results measure quote checks for this case. The app has no held-out model evaluation.</div>
-      <div class="eval-grid">
-        <div class="eval-metrics">
-          <section class="panel">
-            <div class="panel-heading file-heading"><h2>Bare vs harnessed</h2><button id="run-eval" class="button primary" type="button">Run sample comparison</button></div>
-            <p id="eval-status" role="status" class="meta">Run the comparison to calculate the bars.</p>
-            <div id="eval-bars"></div>
-          </section>
-          <section class="panel"><h2>Unseen claims</h2><p class="meta">No held-out run is available. This bundled case cannot establish whether the rules improve performance on new claims.</p></section>
-        </div>
-        <aside class="panel rules-panel">
-          <div class="panel-heading"><p class="court-kicker">Courtroom verifier</p><h2>Rules of evidence</h2></div>
-          <ol class="rules-list"><li>Read the cited source before counting it as evidence.</li><li>Count exact wording as a verified quote. Report similar wording separately.</li><li>Report inaccessible sources separately from missing quotes.</li><li>Keep the quote check and the Judge’s support ruling separate.</li></ol>
-          <p class="meta">These are fixed checks. This demo does not learn or replay new rules.</p>
-        </aside>
+        <footer class="sheet-foot">
+          <p class="meta">Sample case. Real 17-word excerpt from Ioannidis (2005), <i>PLOS Medicine</i>, CC BY. The AI answer is synthetic and the arguments are scripted.</p>
+          <p class="legend" aria-label="Legend">
+            <span><span class="rl-del">struck</span> not supported</span>
+            <span><span class="rl-ins">inserted</span> what the source says</span>
+            <span><span class="rl-dots">dotted</span> couldn’t be read</span>
+          </p>
+        </footer>
+      </article>
+    </section>
+
+    <section id="how" class="section wrap" aria-labelledby="how-title">
+      <h2 id="how-title" class="section-title">Two questions, kept apart</h2>
+      <p class="section-lede">Most tools blur “is this quote real?” into “is this claim true?”. CourtRoom answers them separately, in order, and the first answer binds the second.</p>
+      <ol class="procedure">
+        <li class="step">
+          <p class="step-q">Did the source say those words?</p>
+          <div class="step-a">
+            <p class="who">Answered by code</p>
+            <p>CourtRoom fetches the page or PDF itself, normalises whitespace, quotes and hyphenation, and searches for the quotation. You get the matched passage and its character position, or a plain miss.</p>
+            <p class="outcomes"><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> <span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#approx"/></svg>Paraphrased</span> <span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Not found</span> <span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#question"/></svg>Source unreachable</span></p>
+          </div>
+        </li>
+        <li class="step">
+          <p class="step-q">Do those words support the claim?</p>
+          <div class="step-a">
+            <p class="who">Argued by a court</p>
+            <p>The <b>Prosecutor</b> argues the claim goes too far. The <b>Defender</b> argues the evidence holds. The <b>Judge</b> weighs both against the passage and rules.</p>
+            <p class="outcomes">Supported · partially supported · unsupported · miscited</p>
+          </div>
+        </li>
+      </ol>
+      <div class="rules">
+        <h3 class="rules-title">Code outranks the Judge</h3>
+        <ul class="rules-list">
+          <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Supported</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Miscited</span> when the quote is not in the source.</li>
+          <li>A source that can’t be read can’t support anything.</li>
+          <li>A retracted source can’t support anything.</li>
+          <li>Similar wording is reported as <i>Paraphrased</i>, never as a verified quote.</li>
+          <li>When only an excerpt was read, confidence is capped at 60%.</li>
+        </ul>
       </div>
     </section>
 
-    <section id="numbers-view" class="court-view" aria-labelledby="numbers-title" hidden>
-      <header class="screen-heading"><h1 id="numbers-title">Recompute a numeric claim</h1><p>Use the bundled synthetic dataset to check a growth claim.</p></header>
-      <form id="numbers-form" class="panel number-claim">
-        <label for="claimed-growth">Claim: the Region A sample index grew by this percentage from 2015 to 2023.</label>
-        <input id="claimed-growth" type="number" min="-100" max="100000" step="any" value="40" required>
-        <button type="submit" class="button primary">Recompute</button>
-      </form>
-      <div id="number-result" class="panel number-result" aria-live="polite" hidden>
-        <div><p class="court-kicker">The claim says</p><strong id="claimed-display"></strong></div>
-        <div><p class="court-kicker">Raw data says</p><strong id="computed-display"></strong></div>
-        <p id="number-decision"></p>
+    <section id="sources" class="section wrap" aria-labelledby="sources-title">
+      <h2 id="sources-title" class="section-title">Research material, not just links</h2>
+      <p class="section-lede">Ask a question and CourtRoom searches the scholarly registries, and Exa when a key is configured, ranks what comes back by explainable credibility signals, and lets you check a passage in one click.</p>
+      <div class="sources-grid">
+        <dl class="providers">
+          <div><dt>Exa</dt><dd>Neural web search across papers and publications. Returns the passages that match your question, ready to check against the live page.</dd></div>
+          <div><dt>OpenAlex</dt><dd>Open scholarly index: DOI, venue, year, citation count and a retraction flag.</dd></div>
+          <div><dt>Crossref</dt><dd>The DOI registry itself, so a citation’s identifier can be traced to its publisher.</dd></div>
+        </dl>
+        <figure class="result" aria-label="Example search result">
+          <p class="result-host mono">Example · doi.org · PLOS Medicine · 2005 · via OpenAlex</p>
+          <p class="result-title">Why Most Published Research Findings Are False</p>
+          <blockquote class="result-passage">“<span class="rl-kept">The probability that a research claim is true may depend on study power and bias</span>…”</blockquote>
+          <div class="result-actions">
+            <a class="button" href="/app?q=Why%20most%20published%20research%20findings%20are%20false">Search this in the app</a>
+            <span class="meta">DOI recorded · peer review unknown</span>
+          </div>
+        </figure>
       </div>
-      <div class="eval-grid numbers-grid">
-        <div class="eval-metrics">
-          <section class="panel code-panel"><h2>Calculation</h2><pre><code>const change = (end - start) / start * 100;</code></pre></section>
-          <section class="panel"><h2>Console</h2><pre id="numbers-console">Choose Recompute to run the calculation.</pre></section>
+      <p class="meta sources-note">Unknown stays unknown: peer review, citation counts and retraction status are never filled in when a source doesn’t report them. Exa runs when an API key is configured.</p>
+    </section>
+
+    <section id="agents" class="section wrap" aria-labelledby="agents-title">
+      <div class="agents">
+        <div>
+          <h2 id="agents-title" class="section-title">An API your agent can call</h2>
+          <p class="section-lede">The app is a front end for five JSON endpoints. Give an agent a research-ready web and a citation check it can’t talk its way around.</p>
+          <ul class="endpoints mono">
+            <li><b>POST</b> /api/search_sources</li>
+            <li><b>POST</b> /api/fetch_source</li>
+            <li><b>POST</b> /api/verify_quote</li>
+            <li><b>POST</b> /api/credibility_signals</li>
+            <li><b>POST</b> /api/cases</li>
+          </ul>
+          <a class="button" href="/docs">Read the API docs <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
         </div>
-        <div class="eval-metrics">
-          <section class="panel"><h2>Judge checks</h2><ul id="numbers-checks" class="rules-list"><li>Awaiting a calculation.</li></ul></section>
-          <section class="panel"><h2>Claimed vs recomputed</h2><div id="numbers-bars"><p class="meta">The chart appears after recomputing.</p></div><a class="quiet-link" href="/static/sample-index.csv" download>Download sample CSV</a></section>
-        </div>
+        <figure class="code">
+          <figcaption class="meta">Check one quote</figcaption>
+<pre><code>curl -X POST https://courtroom-eta.vercel.app/api/verify_quote \
+  -H 'Content-Type: application/json' \
+  -d '{"url_or_doi": "10.1371/journal.pmed.0020124",
+       "quote": "may depend on study power and bias"}'
+
+<span class="c"># response</span>
+{
+  "source": { "status": "OK", "url": "…", "text": "…" },
+  "quote_check": {
+    "verdict": "VERIFIED",  <span class="c"># or NOT FOUND, …</span>
+    "matched_passage": "…",
+    "start": …, "end": …
+  }
+}</code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap limits" aria-labelledby="limits-title">
+      <h2 id="limits-title" class="section-title">What it won’t pretend to do</h2>
+      <ul class="limits-list">
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Reads paywalled, scanned or JavaScript-only pages.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Reports them as Source unreachable.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Tells you a claim is true.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Tells you whether this source, read this way, supports it.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Checks every retraction.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Reports the flag registries publish, and says “unknown” otherwise.</span></li>
+      </ul>
+    </section>
+
+    <section class="close wrap" aria-labelledby="close-title">
+      <h2 id="close-title" class="close-title"><span class="visually-hidden">Check your citations before someone else does.</span><span aria-hidden="true"><span class="rl-del">Hope</span> <span class="rl-ins">Check</span> your citations before someone else does.</span></h2>
+      <div class="close-actions">
+        <a class="button primary" href="/app">Open the app <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
+        <a class="button" href="/app#sample">Run the sample case</a>
       </div>
     </section>
   </main>
-  <footer class="wrap footer">CourtRoom Research <span aria-hidden="true">·</span> 3larpers</footer>
+
+  <footer class="wrap footer">
+    <span>CourtRoom · built at RTY Buildathon #2 by 3larpers: Neelava Halder, Anshu Mehta, Darshil Boliwal</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/vxatmos08/CourtRoom">GitHub</a>
+    <a href="/docs">API docs</a>
+  </footer>
 </body>
 </html>

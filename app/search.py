@@ -69,6 +69,18 @@ class TavilyResponse(BaseModel):
     results: list[TavilyWork]
 
 
+class ExaResult(BaseModel):
+    url: str
+    title: str | None = None
+    author: str | None = None
+    publishedDate: str | None = None
+    highlights: list[str] = Field(default_factory=list)
+
+
+class ExaResponse(BaseModel):
+    results: list[ExaResult]
+
+
 def plain(value: str | None, limit: int = 2000) -> str | None:
     return BeautifulSoup(value, 'html.parser').get_text(' ', strip=True)[:limit] if value else None
 
@@ -146,6 +158,25 @@ async def search_sources(request: SearchRequest, client: httpx.AsyncClient, sett
                        provider='tavily', snippet=plain(work.content, 5000) or '')
                 for work in works if allowed_web_domain(work.url)]
 
+    async def exa() -> list[Source]:
+        # Exa finds passages; CourtRoom still fetches the page and checks any quote in code.
+        response = await client.post('https://api.exa.ai/search', headers={
+            'x-api-key': settings.exa_api_key.get_secret_value(),
+        }, json={'query': query, 'type': 'auto', 'category': 'publication', 'numResults': min(request.limit, 10),
+                 'contents': {'highlights': {'query': query, 'maxCharacters': 1200}}})
+        response.raise_for_status()
+        sources = []
+        for work in ExaResponse.model_validate(response.json()).results:
+            year = (work.publishedDate or '')[:4]
+            passages = [text for text in (plain(item, 2000) for item in work.highlights[:3]) if text]
+            try:
+                sources.append(Source(id=work.url, title=plain(work.title) or 'Untitled page', url=work.url,
+                                      provider='exa', year=int(year) if year.isdigit() and 1500 <= int(year) <= 2200 else None,
+                                      snippet=' … '.join(passages)[:5000], highlights=passages))
+            except ValidationError:
+                continue  # one malformed result is dropped, not the whole batch
+        return sources
+
     async def run(name: str, operation):
         try:
             sources = await operation()
@@ -159,10 +190,11 @@ async def search_sources(request: SearchRequest, client: httpx.AsyncClient, sett
 
     operations = [run('openalex', openalex), run('crossref', crossref)]
     status = {}
-    if settings.tavily_api_key.get_secret_value():
-        operations.append(run('tavily', tavily))
-    else:
-        status['tavily'] = 'not configured; skipped'
+    for name, operation, key in (('exa', exa, settings.exa_api_key), ('tavily', tavily, settings.tavily_api_key)):
+        if key.get_secret_value():
+            operations.append(run(name, operation))
+        else:
+            status[name] = 'not configured; skipped'
     combined = []
     for name, sources, result in await asyncio.gather(*operations):
         status[name] = result

@@ -10,15 +10,29 @@ Members: Neelava Halder, Anshu Mehta, Darshil Boliwal
 
 RTY Buildathon #2 · roadtoycmu
 
-Give any AI agent a research-ready web, and a courtroom that proves its citations are real.
+**Put your citations on trial.** CourtRoom checks whether a cited source says what the citation claims, in code first, then in argument.
+
+An AI-written report cites a paper. The link opens and the quotation sits in
+quotation marks, so the citation looks checked. **CourtRoom fetches the source and
+searches it for those exact words in Python.** If they aren't there, the verdict is
+locked to Miscited, and no model can overrule it.
+
+The quotation can be real and still carry a claim it never made. **A Prosecutor, a
+Defender and a Judge then argue whether the words support the claim.** When they
+don't, CourtRoom shows what the source does say, so you can narrow the claim
+instead of deleting it.
+
+**Try it:** open the live demo, where the landing page shows a marked-up sample, then select **Run the sample case** (or go straight to `/app#sample`). It contains four claims:
+one that holds up, one quotation that is not in its source, one real quotation
+stretched too far, and one source that cannot be read.
+*The hosted demo uses scripted arguments. Source retrieval and quote checks run for real.*
 
 **Run the demo locally** with `powershell -File .\run.ps1` from this checkout on
 Windows. Requires Python 3.11+ and Internet access to install dependencies.
-Open [CourtRoom on localhost](http://127.0.0.1:8000).
+Open [CourtRoom on localhost](http://127.0.0.1:8000). The landing page is `/`; the workspace is `/app`.
 
-CourtRoom checks quoted citations in code and puts each claim through a
-Prosecutor, Defender, and Judge review. The G3 interface supports source search,
-pasted-answer review, a four-claim sample, and Markdown export.
+The interface supports source search, pasted-answer review, a four-claim sample,
+and Markdown export. The same checks are available to agents as REST tools.
 
 ## Run locally
 
@@ -34,12 +48,12 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 Interactive REST documentation: http://127.0.0.1:8000/docs
 
 The scripted sample runs without an API key. If a live provider is configured,
-select **Use scripted model responses** to run the sample without making model calls.
+turn on **Scripted responses** to run the sample without making model calls.
 Pass `-Port 8002` to the launcher if another server is listening on port 8000.
 
 ### Use the workspace
 
-- **Research a question.** Enter up to 2,000 words in the Trial workspace. The
+- **Research a question.** Enter up to 2,000 words in the Check workspace (or the box on the landing page). With Exa configured, results come with matching passages: **Check this passage** turns one into a claim in one click. The
   search service keeps your full brief and shows the shorter excerpt used for
   scholarly search. Open a result and select a
   passage from the fetched text. Add the selection to a claim, then write the
@@ -58,17 +72,19 @@ Pass `-Port 8002` to the launcher if another server is listening on port 8000.
 
 | Time | Show and say |
 | --- | --- |
-| 0–10s | Open CourtRoom. “A citation can point to a real paper and still contain an invented quote.” |
-| 10–20s | Select **Use scripted model responses**, then **Run sample case**. “This sample uses bundled evidence and scripted debate. Python still checks the quotes.” |
-| 20–35s | Expand Claims 1 and 2. Point to the highlighted passage in Claim 1 and the `NOT FOUND` result in Claim 2. “The Judge cannot override a missing quotation.” |
-| 35–50s | Expand Claim 3. “Here the quotation is exact, but the conclusion goes beyond the evidence.” |
-| 50–60s | Download the Markdown case file. Show the research and audit tabs so viewers know where to start their own case. |
+| 0–10s | Open CourtRoom. “This citation opens a real paper. That doesn’t mean the paper says what the citation claims.” |
+| 10–20s | Point to **Scripted responses** under Build a case, then select **Run sample case**. “Bundled evidence and scripted arguments. Python still checks every quotation.” |
+| 20–30s | Point to the headline, *1 quotation is not in its source*, then to the two halves below it. “Left: quote checks run in code. Right: the Judge’s rulings. Claim 2 says *set by code*. The Judge can’t override a missing quotation.” |
+| 30–45s | Scroll to Claim 3. “Code verified this quotation. But the claim says every scientific result is false in every field. CourtRoom shows what the source does say, so the fix is to narrow the claim.” |
+| 45–55s | Scroll to Claim 4. “An unreadable source is reported separately from a missing quotation. Without readable text, nothing can count as support.” |
+| 55–60s | Select **Download Markdown**, then point to **Build a case**. “Paste your own answer, or search a question, to start a case.” |
 
-For a live model recording, leave the scripted checkbox clear and use a configured
-provider with available credits. Record the completed case separately if model
-latency would exceed the 60-second script.
+For a live model recording, turn **Scripted responses** off. The switch is available
+when a model key is configured, and the provider needs available credits. Record
+the completed case separately if model latency would exceed the 60-second script.
 
-`.env.local` is ignored by Git. Fill in `TAVILY_API_KEY` for curated web search and
+`.env.local` is ignored by Git. Fill in `EXA_API_KEY` for Exa search (papers and publications, with passages you can check),
+`TAVILY_API_KEY` for curated web search and
 `DEEPSEEK_API_KEY` for G2. DeepSeek is configured for `https://api.deepseek.com`, model
 `deepseek-flash`, using the OpenAI Python SDK. Missing Tavily credentials explicitly disable
 that provider; live search results are never replaced with mock data. `OPENALEX_API_KEY`
@@ -79,7 +95,12 @@ When filling keys, replace only the empty values in `.env.local`:
 ```dotenv
 DEEPSEEK_API_KEY=your_deepseek_key
 TAVILY_API_KEY=your_tavily_key
+EXA_API_KEY=your_exa_key
 ```
+
+The hosted demo ignores every model and search key except `EXA_API_KEY`. Set it in Vercel
+only if you are happy for demo visitors to spend your Exa credits; without it the demo searches
+OpenAlex and Crossref.
 
 To use OpenAI for the three Courtroom roles, set these fields in `.env.local`:
 
@@ -99,7 +120,7 @@ a degraded case. Set `force_mock: true` to request the scripted sample explicitl
 
 | Endpoint | POST body | Result |
 | --- | --- | --- |
-| `/api/search_sources` | `{"query":"sleep cognitive performance","limit":5}` | Deduplicated, ranked OpenAlex/Crossref results; optional allowlisted Tavily results; provider status |
+| `/api/search_sources` | `{"query":"sleep cognitive performance","limit":5}` | Deduplicated, ranked OpenAlex/Crossref results; optional Exa results with `highlights` (passages to check); optional allowlisted Tavily results; provider status |
 | `/api/fetch_source` | `{"url_or_doi":"10.2147/ndt.a930"}` | Clean text and metadata or an explicit failure status |
 | `/api/credibility_signals` | A source object from search | Explainable metadata signals; unknown values remain unknown |
 | `/api/verify_quote` | `{"url_or_doi":"https://example.edu/paper","quote":"Quotation to check against source text."}` | Exact/fuzzy quote result, original matched passage and offsets |
@@ -186,5 +207,6 @@ Built with Python, FastAPI, Uvicorn, HTTPX, Pydantic Settings, Beautiful Soup, p
 pytest, pytest-asyncio and the OpenAI Python SDK. Dependency versions used for checks are in `requirements-lock.txt`.
 API references: [OpenAlex](https://help.openalex.org/api/authentication/),
 [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/),
+[Exa](https://docs.exa.ai/reference/search),
 [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search),
 [DeepSeek](https://api-docs.deepseek.com/).
