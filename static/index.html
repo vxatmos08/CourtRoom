@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eef0f3">
-  <title>CourtRoom · Put your citations on trial</title>
-  <meta name="description" content="CourtRoom checks whether an AI's citations are real: code confirms the quoted words are in the source, then a Prosecutor, a Defender and a Judge argue whether they support the claim.">
+  <title>CourtRoom · Check every case in your brief</title>
+  <meta name="description" content="CourtRoom checks every case citation in a brief against CourtListener: that the case exists, that the name and year match, and that the quoted words are in the opinion. Free and open source.">
   <link rel="icon" href="/static/icons.svg#mark" type="image/svg+xml">
   <link rel="preload" href="/static/fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,195 +20,178 @@
       <a class="wordmark" href="/"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mark"/></svg>CourtRoom</a>
       <nav class="topnav" aria-label="Site">
         <a class="optional" href="#how">How it works</a>
-        <a class="optional" href="#sources">Sources</a>
-        <a class="optional" href="#agents">API</a>
+        <a class="optional" href="#who">Who it’s for</a>
+        <a class="optional" href="#api">API</a>
         <a href="https://github.com/vxatmos08/CourtRoom" aria-label="CourtRoom on GitHub"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#github"/></svg><span class="optional">GitHub</span></a>
       </nav>
-      <a class="button primary" href="/app">Open the app</a>
+      <a class="button primary" href="/app">Check a brief</a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
       <h1 id="hero-title" class="hero-title">
-        <span class="visually-hidden">Put your citations on trial.</span>
-        <span aria-hidden="true"><span class="rl-del h-del">Trust</span> <span class="rl-ins h-ins">Put</span> your citations <span class="rl-ins h-ins">on trial</span>.</span>
+        <span class="visually-hidden">Check every case in your brief.</span>
+        <span aria-hidden="true"><span class="rl-del h-del">Trust</span> <span class="rl-ins h-ins">Check</span> every case in your brief.</span>
       </h1>
-      <p class="hero-lede">AI answers come with citations that look right. CourtRoom opens each source, <strong>checks in code that the quoted words are really there</strong>, then has a Prosecutor, a Defender and a Judge argue whether those words support the claim.</p>
-
-      <form class="ask" action="/app" method="get" role="search">
-        <label class="visually-hidden" for="ask-q">Research question or AI answer</label>
-        <textarea id="ask-q" name="q" rows="2" maxlength="16000" placeholder="Ask a research question, or paste an AI answer with its citations"></textarea>
-        <div class="ask-row">
-          <p class="ask-hint">Searches OpenAlex and Crossref, plus Exa when a key is configured. Pasted answers are split into claims.</p>
-          <button class="button primary" type="submit">Check sources <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></button>
-        </div>
-      </form>
-      <p class="hero-alt"><a href="/app#sample">Run the sample case</a> <span aria-hidden="true">·</span> free, no account, open source</p>
+      <p class="hero-lede">In <i>Mata v. Avianca</i> (S.D.N.Y. 2023), lawyers were sanctioned for a brief citing six cases that ChatGPT had invented. CourtRoom reads your brief and checks <strong>every case citation against CourtListener</strong>, the public case-law database: that the case exists, that its name and year match, and that the words you quote are really in the opinion.</p>
+      <div class="hero-actions">
+        <a class="button primary" href="/app">Check a brief <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
+        <a class="button" href="/app#sample">Open the sample brief</a>
+      </div>
+      <p class="hero-alt">Paste text or upload a PDF or Word file · free and open source · nothing is stored</p>
     </section>
 
     <section class="exhibit wrap" aria-labelledby="sample-title">
       <article class="sheet" data-reveal>
         <header class="sheet-head">
           <div>
-            <h2 id="sample-title" class="sheet-title">One AI answer, marked up</h2>
-            <p class="sheet-sub">Four citations. Two hold up on the quote, one quote was invented, one source doesn’t exist.</p>
+            <h2 id="sample-title" class="sheet-title">A brief, checked</h2>
+            <p class="sheet-sub">Seven citations from the sample brief. One checks out. The others were invented, misnamed, misdated or misquoted.</p>
           </div>
-          <dl class="sheet-tally mono" aria-label="Quote checks">
-            <div><dt>Verified</dt><dd class="num">2</dd></div>
+          <dl class="sheet-tally mono" aria-label="Results">
+            <div><dt>Check out</dt><dd class="num">1</dd></div>
+            <div><dt>Problems</dt><dd class="num">4</dd></div>
             <div><dt>Not found</dt><dd class="num">1</dd></div>
-            <div><dt>Unreachable</dt><dd class="num">1</dd></div>
+            <div><dt>By hand</dt><dd class="num">1</dd></div>
           </dl>
         </header>
 
         <ol class="changes">
           <li class="change unchanged">
             <div class="change-text">
-              <p class="docket mono">CR-01</p>
-              <p class="claim">Ioannidis argues that study power and bias affect the probability a research claim is true.</p>
-              <blockquote class="cited">“<span class="rl-kept">The probability that a research claim is true may depend on study power and bias</span>”</blockquote>
+              <p class="docket mono">C1 · 525 U.S. 155</p>
+              <p class="claim">Recovery for a personal injury suffered on board an aircraft, “<span class="rl-kept"><span class="visually-hidden">Found in the opinion: </span>if not allowed under the Convention, is not available at all.</span>” <i>El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng</i>, 525 U.S. 155, 161 (1999).</p>
             </div>
             <div class="comments">
-              <div class="comment"><p class="author mono">Code</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> Exact match, characters <span class="num">0–80</span>.</p></div>
-              <div class="comment"><p class="author mono">Defender</p><p>The excerpt directly mentions study power and bias as factors in the probability of a true claim.</p></div>
-              <div class="comment"><p class="author mono">Judge</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Supported</span> The excerpt supports this narrow statement. Confidence capped at 60%: only the excerpt was read.</p></div>
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Checks out</span></p><p>The case exists, the name and year match, and the quotation is in the lead opinion.</p></div>
             </div>
           </li>
-
           <li class="change">
             <div class="change-text">
-              <p class="docket mono">CR-02</p>
-              <p class="claim">Ioannidis says publication guarantees every research result is correct.</p>
-              <blockquote class="cited"><span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>“Every published research finding is guaranteed to be correct.”</span></blockquote>
+              <p class="docket mono">C2 · 516 U.S. 217</p>
+              <p class="claim">The Court has likewise held that “<span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>the Convention itself resolves every question of damages, leaving nothing to domestic law.</span>” <i>Zicherman v. Korean Air Lines Co.</i>, 516 U.S. 217, 231 (1996).</p>
             </div>
             <div class="comments">
-              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Not found</span> These words are not in the source text.</p></div>
-              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Miscited</span> Set by code. The Judge cannot override a missing quote.</p></div>
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Problem</span></p><p>A real case, but these words are not in the opinion.</p></div>
             </div>
           </li>
-
           <li class="change">
             <div class="change-text">
-              <p class="docket mono">CR-03</p>
-              <p class="claim"><span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>This sentence proves that every scientific result is false in every field.</span> <span class="rl-ins" data-insert><span class="visually-hidden">Inserted: </span>The probability that a research claim is true may depend on study power and bias.</span></p>
-              <p class="meta">Inserted: what the source does say. Narrow the claim to this, or find better evidence.</p>
+              <p class="docket mono">C3 · 470 U.S. 392</p>
+              <p class="claim">An accident is “<span class="rl-kept"><span class="visually-hidden">Found in the opinion: </span>an unexpected or unusual event or happening that is external to the passenger.</span>” <i>Air France v. Saks</i>, 470 U.S. 392, 405 (<span class="rl-del" data-strike><span class="visually-hidden">Struck: </span>1986</span> <span class="rl-ins" data-insert><span class="visually-hidden">Inserted: </span>1985</span>).</p>
             </div>
             <div class="comments">
-              <div class="comment"><p class="author mono">Code</p><p><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> The quote is real.</p></div>
-              <div class="comment"><p class="author mono">Prosecutor</p><p>The quotation exists but does not prove that every result is false.</p></div>
-              <div class="comment"><p class="author mono">Defender</p><p>A real quotation exists, but the universal conclusion exceeds its wording.</p></div>
-              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Unsupported</span> A real quote, stretched too far.</p></div>
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Problem</span></p><p>The quotation is right. The year is not: the case was decided in 1985.</p></div>
             </div>
           </li>
-
           <li class="change">
             <div class="change-text">
-              <p class="docket mono">CR-04</p>
-              <p class="claim">A new paper proves citation checks eliminate all research errors.</p>
-              <p class="cited cited-link mono"><span class="rl-dots"><span class="visually-hidden">Unreadable source: </span>doi.org/10.0000/courtroom-deliberately-fabricated-demo</span></p>
+              <p class="docket mono">C5 · 905 F. Supp. 2d 121</p>
+              <p class="claim">Courts have consistently refused to toll the two-year limitations period. <span class="rl-del" data-strike><span class="visually-hidden">Struck: </span><i>Petersen v. Iran Air</i></span> <span class="rl-ins" data-insert><span class="visually-hidden">Inserted: </span>United States of America v. Iss Marine Services, Inc.</span>, 905 F. Supp. 2d 121 (D.D.C. 2012).</p>
             </div>
             <div class="comments">
-              <div class="comment"><p class="author mono">Code</p><p><span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#question"/></svg>Source unreachable</span> No readable text at this address.</p></div>
-              <div class="comment"><p class="author mono">Judge</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Unsupported</span> Set by code. Nothing can be supported without a readable source.</p></div>
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Problem</span></p><p>A real citation, but it belongs to a different case.</p></div>
+            </div>
+          </li>
+          <li class="change">
+            <div class="change-text">
+              <p class="docket mono">C4 · 925 F.3d 1339</p>
+              <p class="claim"><span class="rl-del" data-strike><span class="visually-hidden">Struck: </span><i>Varghese v. China Southern Airlines Co., Ltd.</i>, 925 F.3d 1339</span> (11th Cir. 2019).</p>
+            </div>
+            <div class="comments">
+              <div class="comment"><p class="author mono">Code</p><p><span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Case not found</span></p><p>Nothing at this citation in CourtListener.</p></div>
             </div>
           </li>
         </ol>
 
         <footer class="sheet-foot">
-          <p class="meta">Sample case. Real 17-word excerpt from Ioannidis (2005), <i>PLOS Medicine</i>, CC BY. The AI answer is synthetic and the arguments are scripted.</p>
+          <p class="meta">Five of seven shown. The brief was written for this demo; Petersen, Varghese, Martinez and Miller are citations the court in <i>Mata v. Avianca</i> found invented. Results recorded from CourtListener on 14 December 2026. <a href="/app#sample">Open the full report</a>.</p>
           <p class="legend" aria-label="Legend">
-            <span><span class="rl-del">struck</span> not supported</span>
-            <span><span class="rl-ins">inserted</span> what the source says</span>
-            <span><span class="rl-dots">dotted</span> couldn’t be read</span>
+            <span><span class="rl-kept">washed</span> found in the opinion</span>
+            <span><span class="rl-del">struck</span> wrong or not found</span>
+            <span><span class="rl-ins">inserted</span> what the record says</span>
           </p>
         </footer>
       </article>
     </section>
 
     <section id="how" class="section wrap" aria-labelledby="how-title">
-      <h2 id="how-title" class="section-title">Two questions, kept apart</h2>
-      <p class="section-lede">Most tools blur “is this quote real?” into “is this claim true?”. CourtRoom answers them separately, in order, and the first answer binds the second.</p>
+      <h2 id="how-title" class="section-title">Four checks, in code, for every citation</h2>
+      <p class="section-lede">CourtRoom finds each case citation in your text, looks it up, and compares what you wrote with the record. None of these checks asks an AI.</p>
       <ol class="procedure">
         <li class="step">
-          <p class="step-q">Did the source say those words?</p>
-          <div class="step-a">
-            <p class="who">Answered by code</p>
-            <p>CourtRoom fetches the page or PDF itself, normalises whitespace, quotes and hyphenation, and searches for the quotation. You get the matched passage and its character position, or a plain miss.</p>
-            <p class="outcomes"><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Verified</span> <span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#approx"/></svg>Paraphrased</span> <span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Not found</span> <span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#question"/></svg>Source unreachable</span></p>
-          </div>
+          <p class="step-q">Does the case exist?</p>
+          <div class="step-a"><p>The volume, reporter and page are looked up in CourtListener. Invented citations usually point nowhere, or to a different case.</p>
+            <p class="outcomes"><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Found</span> <span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Case not found</span></p></div>
         </li>
         <li class="step">
-          <p class="step-q">Do those words support the claim?</p>
-          <div class="step-a">
-            <p class="who">Argued by a court</p>
-            <p>The <b>Prosecutor</b> argues the claim goes too far. The <b>Defender</b> argues the evidence holds. The <b>Judge</b> weighs both against the passage and rules.</p>
-            <p class="outcomes">Supported · partially supported · unsupported · miscited</p>
-          </div>
+          <p class="step-q">Is it the case you named?</p>
+          <div class="step-a"><p>The parties you wrote are compared with the case actually reported at that page. A real citation under the wrong name is the classic invented case.</p></div>
+        </li>
+        <li class="step">
+          <p class="step-q">Is the year right?</p>
+          <div class="step-a"><p>The year in your parenthetical is compared with the decision date.</p></div>
+        </li>
+        <li class="step">
+          <p class="step-q">Did the court say those words?</p>
+          <div class="step-a"><p>Every quotation before the citation is searched for in the opinion’s full text, after normalising spacing, curly quotes, brackets and ellipses.</p>
+            <p class="outcomes"><span class="tag good"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"/></svg>Found</span> <span class="tag warn"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#approx"/></svg>Close, not exact</span> <span class="tag bad"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#cross"/></svg>Not in the opinion</span></p></div>
         </li>
       </ol>
       <div class="rules">
-        <h3 class="rules-title">Code outranks the Judge</h3>
+        <div>
+          <h3 class="rules-title">Then, if you want it argued</h3>
+          <p class="rules-lede">A real case can still be cited for something it never held. On request, a <b>Prosecutor</b> argues the opinion doesn’t support your sentence, a <b>Defender</b> argues it does, and a <b>Judge</b> rules. Code still outranks the Judge.</p>
+        </div>
         <ul class="rules-list">
-          <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Supported</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Miscited</span> when the quote is not in the source.</li>
-          <li>A source that can’t be read can’t support anything.</li>
-          <li>A retracted source can’t support anything.</li>
-          <li>Similar wording is reported as <i>Paraphrased</i>, never as a verified quote.</li>
-          <li>When only an excerpt was read, confidence is capped at 60%.</li>
+          <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Supported</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Miscited</span> when a quotation isn’t in the opinion.</li>
+          <li>Every passage the Prosecutor, Defender or Judge quotes is checked against the opinion. Invented ones are withheld.</li>
+          <li>When only excerpts of a long opinion were read, confidence is capped at 60%.</li>
+          <li>Argued review needs a model key, so it is off on the public demo. The four checks are not.</li>
         </ul>
       </div>
     </section>
 
-    <section id="sources" class="section wrap" aria-labelledby="sources-title">
-      <h2 id="sources-title" class="section-title">Research material, not just links</h2>
-      <p class="section-lede">Ask a question and CourtRoom searches the scholarly registries, and Exa when a key is configured, ranks what comes back by explainable credibility signals, and lets you check a passage in one click.</p>
-      <div class="sources-grid">
-        <dl class="providers">
-          <div><dt>Exa</dt><dd>Neural web search across papers and publications. Returns the passages that match your question, ready to check against the live page.</dd></div>
-          <div><dt>OpenAlex</dt><dd>Open scholarly index: DOI, venue, year, citation count and a retraction flag.</dd></div>
-          <div><dt>Crossref</dt><dd>The DOI registry itself, so a citation’s identifier can be traced to its publisher.</dd></div>
-        </dl>
-        <figure class="result" aria-label="Example search result">
-          <p class="result-host mono">Example · doi.org · PLOS Medicine · 2005 · via OpenAlex</p>
-          <p class="result-title">Why Most Published Research Findings Are False</p>
-          <blockquote class="result-passage">“<span class="rl-kept">The probability that a research claim is true may depend on study power and bias</span>…”</blockquote>
-          <div class="result-actions">
-            <a class="button" href="/app?q=Why%20most%20published%20research%20findings%20are%20false">Search this in the app</a>
-            <span class="meta">DOI recorded · peer review unknown</span>
-          </div>
-        </figure>
-      </div>
-      <p class="meta sources-note">Unknown stays unknown: peer review, citation counts and retraction status are never filled in when a source doesn’t report them. Exa runs when an API key is configured.</p>
+    <section id="who" class="section wrap" aria-labelledby="who-title">
+      <h2 id="who-title" class="section-title">For whoever signs, files or reads the brief</h2>
+      <dl class="providers audiences">
+        <div><dt>Lawyers and paralegals</dt><dd>Run the draft before it goes out, especially any section an AI tool helped write.</dd></div>
+        <div><dt>Clerks and chambers</dt><dd>Check the citations in a filing in a minute, before relying on them.</dd></div>
+        <div><dt>Students and clinics</dt><dd>Catch a mis-cited case or a misremembered quotation in a memo or moot brief.</dd></div>
+      </dl>
+      <p class="meta sources-note">Case data comes from <a href="https://www.courtlistener.com/">CourtListener</a>, run by the non-profit <a href="https://free.law/">Free Law Project</a>. It holds millions of US court opinions and built its citation lookup to catch invented cases.</p>
     </section>
 
-    <section id="agents" class="section wrap" aria-labelledby="agents-title">
+    <section id="api" class="section wrap" aria-labelledby="api-title">
       <div class="agents">
         <div>
-          <h2 id="agents-title" class="section-title">An API your agent can call</h2>
-          <p class="section-lede">The app is a front end for five JSON endpoints. Give an agent a research-ready web and a citation check it can’t talk its way around.</p>
+          <h2 id="api-title" class="section-title">An API for your drafting tools</h2>
+          <p class="section-lede">Run the same checks from a document workflow or an AI drafting agent, before a human ever sees the draft.</p>
           <ul class="endpoints mono">
-            <li><b>POST</b> /api/search_sources</li>
-            <li><b>POST</b> /api/fetch_source</li>
-            <li><b>POST</b> /api/verify_quote</li>
-            <li><b>POST</b> /api/credibility_signals</li>
-            <li><b>POST</b> /api/cases</li>
+            <li><b>POST</b> /api/briefs/check</li>
+            <li><b>POST</b> /api/briefs/extract</li>
+            <li><b>POST</b> /api/briefs/argue</li>
+            <li><b>GET</b> /api/briefs/sample</li>
           </ul>
           <a class="button" href="/docs">Read the API docs <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
         </div>
         <figure class="code">
-          <figcaption class="meta">Check one quote</figcaption>
-<pre><code>curl -X POST https://courtroom-eta.vercel.app/api/verify_quote \
+          <figcaption class="meta">Check a brief</figcaption>
+<pre><code>curl -X POST https://courtroom-eta.vercel.app/api/briefs/check \
   -H 'Content-Type: application/json' \
-  -d '{"url_or_doi": "10.1371/journal.pmed.0020124",
-       "quote": "may depend on study power and bias"}'
+  -d '{"text": "…the full text of the brief…"}'
 
-<span class="c"># response</span>
+<span class="c"># response, one entry per citation</span>
 {
-  "source": { "status": "OK", "url": "…", "text": "…" },
-  "quote_check": {
-    "verdict": "VERIFIED",  <span class="c"># or NOT FOUND, …</span>
-    "matched_passage": "…",
-    "start": …, "end": …
-  }
+  "summary": { "total": …, "problem": …, "not_found": … },
+  "citations": [{
+    "citation": "…", "verdict": "PROBLEM",
+    "name_check": { "verdict": "MISMATCH", … },
+    "year_check": { "verdict": "MATCH", … },
+    "quotes": [{ "quote": "…", "result": { "verdict": "NOT FOUND" } }],
+    "reasons": ["…"]
+  }]
 }</code></pre>
         </figure>
       </div>
@@ -217,23 +200,24 @@
     <section class="section wrap limits" aria-labelledby="limits-title">
       <h2 id="limits-title" class="section-title">What it won’t pretend to do</h2>
       <ul class="limits-list">
-        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Reads paywalled, scanned or JavaScript-only pages.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Reports them as Source unreachable.</span></li>
-        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Tells you a claim is true.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Tells you whether this source, read this way, supports it.</span></li>
-        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Checks every retraction.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Reports the flag registries publish, and says “unknown” otherwise.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Prove a case is fake.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Says it isn’t in CourtListener, which holds most published US opinions but not every one.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Check Westlaw and Lexis numbers.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Flags them to check by hand; those databases are private.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Check statutes, rules or law reviews.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Checks case citations only.</span></li>
+        <li><span class="rl-del"><span class="visually-hidden">Struck: </span>Give legal advice.</span> <span class="rl-ins"><span class="visually-hidden">Inserted: </span>Checks the record. Whether a case helps your argument is still your call.</span></li>
       </ul>
     </section>
 
     <section class="close wrap" aria-labelledby="close-title">
-      <h2 id="close-title" class="close-title"><span class="visually-hidden">Check your citations before someone else does.</span><span aria-hidden="true"><span class="rl-del">Hope</span> <span class="rl-ins">Check</span> your citations before someone else does.</span></h2>
+      <h2 id="close-title" class="close-title"><span class="visually-hidden">Check your citations before the court does.</span><span aria-hidden="true"><span class="rl-del">Hope</span> <span class="rl-ins">Check</span> your citations before the court does.</span></h2>
       <div class="close-actions">
-        <a class="button primary" href="/app">Open the app <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
-        <a class="button" href="/app#sample">Run the sample case</a>
+        <a class="button primary" href="/app">Check a brief <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
+        <a class="button" href="/app#sample">Open the sample brief</a>
       </div>
     </section>
   </main>
 
   <footer class="wrap footer">
-    <span>CourtRoom · built at RTY Buildathon #2 by 3larpers: Neelava Halder, Anshu Mehta, Darshil Boliwal</span>
+    <span>CourtRoom · built at RTY Buildathon #2 by 3larpers: Neelava Halder, Anshu Mehta, Darshil Boliwal · case data from Free Law Project · not legal advice</span>
     <span class="spacer"></span>
     <a href="https://github.com/vxatmos08/CourtRoom">GitHub</a>
     <a href="/docs">API docs</a>

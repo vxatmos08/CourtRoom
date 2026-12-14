@@ -180,7 +180,7 @@ A citation check is a tracked-changes review. The AI's claim is the draft, the s
 
 The system is quiet and exact. Sheets are square, divided by 1px rules, and lifted off the desk by one soft shadow; nothing else floats. Three type voices keep provenance legible: a book serif for whatever a document says, a neutral sans for the interface, and a monospace for anything code measured. State is carried by the form of a mark (a strike, an underline, a wave, dots, a blue wash), and colour only confirms it, so the redline reads in greyscale.
 
-The landing page shows the redline once at full scale (a redlined headline, then one AI answer marked up claim by claim); the workspace applies the same sheet, marks and margin to live results, at working density.
+The landing page shows the redline once at full scale (a redlined headline, then a sample brief marked up citation by citation); the workspace applies the same sheet, marks and margin to live results, at working density.
 
 **Key Characteristics:**
 - Cool grey desk, white square sheets, one soft lift.
@@ -337,7 +337,7 @@ One authored motion, on the landing: in the headline and on each claim of the sa
 ### Do:
 - **Do** lay every document surface as a white square sheet on the desk grey, lifted by the one sheet shadow.
 - **Do** draw state as a mark (strike, double underline, wave, dots, wash) and let colour confirm it; check every state in greyscale, and give each strike, insertion and dotted address its hidden spoken label.
-- **Do** pair every status colour with its glyph and the product's exact status word (Verified, Paraphrased, Not found, Source unreachable; supported, partially supported, unsupported, miscited).
+- **Do** pair every status colour with its glyph and the product's exact status word (Checks out, Problem, Case not found, Check by hand, Checking quotes; supported, partially supported, unsupported, miscited).
 - **Do** set claims, quotes and source text in STIX Two Text, interface in Geist, and every measured value (dockets, offsets, URLs, tallies, tags, authors) in Geist Mono.
 - **Do** give every claim a CR-NN docket number and sign every margin comment with its author.
 - **Do** draw a change bar only beside a claim that was marked up.

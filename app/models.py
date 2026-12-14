@@ -1,83 +1,35 @@
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, Field
+
+MAX_BRIEF_CHARS = 64_000  # CourtListener reads at most 64,000 characters per lookup.
 
 
 class InputModel(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
 
 
-class SearchRequest(InputModel):
-    query: str = Field(min_length=3, max_length=30_000, description='Research question or brief, up to 2,000 words.')
-    limit: int = Field(default=6, ge=1, le=15)
-
-    @field_validator('query')
-    @classmethod
-    def limit_query_words(cls, value: str) -> str:
-        if len(value.split()) > 2_000:
-            raise ValueError('Research questions can contain up to 2,000 words.')
-        return value
+class BriefRequest(InputModel):
+    text: str = Field(min_length=10, max_length=MAX_BRIEF_CHARS,
+                      description='Brief, memo or motion text, up to 64,000 characters (about 50 pages).')
+    defer_quotes: bool = Field(default=False, description=(
+        'Return as soon as citations are looked up, leaving quotations in pending_quotes for POST /api/briefs/quotes. '
+        'CourtListener allows 5 opinion requests a minute, so checking every quotation in one call can be slow.'))
 
 
-class FetchRequest(InputModel):
-    url_or_doi: str = Field(min_length=4, max_length=2048)
+class UploadRequest(InputModel):
+    filename: str = Field(min_length=1, max_length=255)
+    content_base64: str = Field(min_length=4, max_length=4_200_000,
+                                description='The .pdf, .docx or .txt file, base64-encoded; up to 3 MB.')
 
 
-class VerifyRequest(FetchRequest):
-    quote: str = Field(min_length=12, max_length=2000)
-
-    @field_validator('quote')
-    @classmethod
-    def enough_words(cls, value: str) -> str:
-        if len(value.split()) < 3:
-            raise ValueError('Quote must contain at least three words.')
-        return value
-
-
-class Source(InputModel):
-    id: str = Field(min_length=1, max_length=2048)
-    title: str = Field(min_length=1, max_length=2000)
-    url: HttpUrl
-    provider: Literal['openalex', 'crossref', 'tavily', 'exa', 'web']
-    doi: str | None = Field(default=None, max_length=500)
-    publisher: str | None = Field(default=None, max_length=1000)
-    venue: str | None = Field(default=None, max_length=1000)
-    year: int | None = Field(default=None, ge=1500, le=2200)
-    citation_count: int | None = Field(default=None, ge=0)
-    work_type: str | None = Field(default=None, max_length=100)
-    peer_reviewed: bool | None = None
-    retracted: bool | None = None
-    snippet: str = Field(default='', max_length=5000)
-    highlights: list[str] = Field(default_factory=list, max_length=5,
-                                  description='Passages the search provider matched; check them in code before trusting them.')
-
-
-class Credibility(BaseModel):
-    domain: str
-    domain_type: str
-    publisher: str | None
-    venue: str | None
-    peer_reviewed: bool | None
-    citation_count: int | None
-    publication_year: int | None
-    retraction_flag: bool | None
-    score: int = Field(ge=0, le=100)
-    reasons: list[str]
-    caveat: str = 'Metadata heuristic, not a truth score. Unknown is not false; citation counts do not prove a claim.'
-
-
-class RankedSource(BaseModel):
-    source: Source
-    credibility: Credibility
-
-
-class SearchResponse(BaseModel):
-    query: str
-    mode: Literal['live'] = 'live'
-    sources: list[RankedSource]
-    provider_status: dict[str, str]
-    warnings: list[str]
+class ExtractedText(BaseModel):
+    filename: str
+    text: str
+    pages: int | None = None
+    truncated: bool = False
+    warnings: list[str] = Field(default_factory=list)
 
 
 class FetchStatus(StrEnum):
@@ -109,20 +61,90 @@ class QuoteResult(BaseModel):
     matched_passage: str | None = None
     start: int | None = None
     end: int | None = None
-    position_basis: str = 'Zero-based Python character offsets into fetched clean text; end is exclusive.'
+    position_basis: str = 'Zero-based Python character offsets into the opinion text; end is exclusive.'
     explanation: str
 
 
-class VerifyResponse(BaseModel):
-    source: FetchResult
-    quote_check: QuoteResult
+LookupStatus = Literal['FOUND', 'AMBIGUOUS', 'NOT FOUND', 'UNKNOWN REPORTER', 'NOT CHECKED']
+CitationVerdict = Literal['CHECKS OUT', 'PROBLEM', 'NOT FOUND', 'NEEDS REVIEW', 'CHECKING']
 
 
-class Claim(InputModel):
-    id: str = Field(min_length=1, max_length=80)
-    claim: str = Field(min_length=12, max_length=1500)
-    citation: str = Field(min_length=4, max_length=2048)
-    quote: str = Field(min_length=12, max_length=2000)
+class CaseMatch(BaseModel):
+    cluster_id: int
+    case_name: str
+    date_filed: str | None = None
+    url: str
+    citations: list[str] = Field(default_factory=list)
+    opinion_ids: list[int] = Field(default_factory=list, description='Lead opinion first, then any others.')
+
+
+class NameCheck(BaseModel):
+    verdict: Literal['MATCH', 'MISMATCH', 'NO NAME', 'NOT CHECKED']
+    cited_name: str | None = None
+    explanation: str
+
+
+class YearCheck(BaseModel):
+    verdict: Literal['MATCH', 'MISMATCH', 'NO YEAR', 'NOT CHECKED']
+    cited_year: int | None = None
+    case_year: int | None = None
+
+
+class QuoteCheck(BaseModel):
+    quote: str
+    result: QuoteResult
+
+
+class CitationReport(BaseModel):
+    id: str
+    citation: str
+    normalized: list[str] = Field(default_factory=list)
+    start: int
+    end: int
+    proposition: str = Field(description='Brief text the citation is offered for, ending where the case name starts.')
+    parallel_of: str | None = Field(default=None, description='Id of the citation this one is a parallel cite of.')
+    lookup: LookupStatus
+    lookup_detail: str = ''
+    matches: list[CaseMatch] = Field(default_factory=list)
+    case: CaseMatch | None = Field(default=None, description='The match the checks ran against.')
+    name_check: NameCheck
+    year_check: YearCheck
+    quotes: list[QuoteCheck] = Field(default_factory=list)
+    pending_quotes: list[str] = Field(default_factory=list, max_length=6)
+    opinion_detail: str = ''
+    verdict: CitationVerdict
+    reasons: list[str] = Field(default_factory=list)
+
+
+class BriefSummary(BaseModel):
+    total: int = 0
+    checks_out: int = 0
+    problem: int = 0
+    not_found: int = 0
+    needs_review: int = 0
+    checking: int = 0
+
+
+class BriefReport(BaseModel):
+    origin: Literal['live', 'sample']
+    checked_at: str
+    text: str
+    citations: list[CitationReport]
+    summary: BriefSummary
+    warnings: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
+class QuotesRequest(InputModel):
+    citation: CitationReport
+
+
+class ArgueRequest(InputModel):
+    proposition: str = Field(min_length=12, max_length=4000)
+    citation: str = Field(min_length=3, max_length=300)
+    cluster_id: int = Field(ge=1)
+    quote_verdicts: list[Literal['VERIFIED', 'PARAPHRASED', 'NOT FOUND', 'SOURCE UNREACHABLE']] = Field(
+        default_factory=list, max_length=12)
 
 
 class Argument(InputModel):
@@ -152,66 +174,16 @@ class Ruling(BaseModel):
     verdict: Verdict
     confidence: float = Field(ge=0, le=1)
     ruling: str
-    basis: Literal['model', 'mock', 'code_guard', 'unavailable']
+    basis: Literal['model', 'code_guard', 'unavailable']
     proposed_verdict: Verdict | None = None
     guardrails: list[str] = Field(default_factory=list)
 
 
-class TrialResult(BaseModel):
-    claim: Claim
-    source: Source
-    fetched: FetchResult
-    credibility: Credibility
-    quote_check: QuoteResult
-    evidence_origin: Literal['sample_snapshot', 'live_fetch']
-    context_truncated: bool = False
+class ArgueResult(BaseModel):
+    cluster_id: int
+    case_name: str
+    context_note: str
     prosecutor: RoleResult
     defender: RoleResult
     judge: RoleResult
     ruling: Ruling
-    trace: list[str]
-
-
-class CaseSummary(BaseModel):
-    total: int = 0
-    completed: int = 0
-    verified: int = 0
-    paraphrased: int = 0
-    not_found: int = 0
-    source_unreachable: int = 0
-    failed: int = 0
-    verdicts: dict[str, int] = Field(default_factory=dict)
-
-
-class CaseFile(BaseModel):
-    id: str
-    title: str
-    sample_data: bool
-    evidence_origin: Literal['sample_snapshot', 'live_fetch']
-    mode: Literal['live', 'mock', 'degraded']
-    status: Literal['running', 'complete', 'cancelled', 'error'] = 'running'
-    created_at: str
-    completed_at: str | None = None
-    trials: list[TrialResult] = Field(default_factory=list)
-    summary: CaseSummary = Field(default_factory=CaseSummary)
-    warnings: list[str] = Field(default_factory=list)
-    error: str | None = None
-    markdown: str | None = None
-
-
-class DemoRequest(InputModel):
-    force_mock: bool = False
-    evidence_mode: Literal['sample_snapshot', 'live_fetch'] = 'sample_snapshot'
-
-
-class TrialRequest(InputModel):
-    title: str = Field(default='Citation review', min_length=3, max_length=150)
-    claims: list[Claim] = Field(min_length=1, max_length=4)
-    force_mock: bool = False
-
-    @field_validator('claims')
-    @classmethod
-    def unique_ids(cls, values: list[Claim]) -> list[Claim]:
-        if len({value.id for value in values}) != len(values):
-            raise ValueError('Claim IDs must be unique within a case.')
-        return values

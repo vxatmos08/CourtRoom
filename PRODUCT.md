@@ -8,64 +8,53 @@ web
 
 ## Users
 
-Two primary audiences, served equally:
+- **People who sign, file or read a legal brief.** Lawyers and paralegals checking a draft before it goes out (especially sections an AI tool helped write), clerks and chambers checking a filing before relying on it, and law students and clinics checking memos and moot briefs. They have a brief and need to know, before it matters, whether every case it cites is real, correctly named and dated, and accurately quoted.
+- **Developers of legal drafting tools and AI agents.** The JSON API (`/api/briefs/check`, `/quotes`, `/extract`, `/argue`) runs the same checks inside a document workflow.
 
-- **People reviewing AI-written reports.** Students, researchers, analysts and editors who have a claim, a link or DOI, and a quotation, and need to know before they publish or submit whether the source says those words and whether those words support the claim.
-- **AI agents and the developers building their harnesses.** The FastAPI tool endpoints (`/api/search_sources`, `/api/fetch_source`, `/api/credibility_signals`, `/api/verify_quote`, `/api/cases`) give an agent a research-ready web and a citation check it can call. The web UI is also a visible demonstration of that harness.
-
-A third audience is secondary: people evaluating CourtRoom as a portfolio piece (recruiters, interviewers, buildathon judges), who usually arrive through the live demo and spend about a minute on it.
+A secondary audience is people evaluating CourtRoom as a portfolio piece (recruiters, interviewers, buildathon judges), who arrive through the live demo and spend about a minute on it.
 
 ## Product Purpose
 
-CourtRoom checks whether a source supports a claim. It keeps two questions apart that are easy to confuse:
+CourtRoom checks every case citation in a brief against CourtListener (Free Law Project's public case-law database). Four checks run in code for each citation: the case exists at that volume, reporter and page; the name matches the case reported there; the year matches the decision date; and quoted words appear in the opinion. On request, a Prosecutor, a Defender and a Judge argue whether the opinion supports the sentence it is cited for.
 
-1. **Did the source say those words?** Python fetches the source and checks the quotation in code.
-2. **Do those words support the claim?** A Prosecutor, a Defender and a Judge argue the claim against the evidence. The Judge cannot override a failed quote check.
-
-Success means a reviewer catches an invented quote, a dead or inaccessible source, or an overclaim (a real quote stretched past what it supports), and narrows the claim or finds better evidence before it is published.
+Success means a reviewer catches an invented case, a real citation under the wrong name, a wrong year or a misquotation before the brief is filed, as in *Mata v. Avianca* (S.D.N.Y. 2023), where lawyers were sanctioned for six invented cases.
 
 ## Positioning
 
-The quote check is deterministic code, not model judgment, and code guardrails constrain the model's ruling: NOT FOUND locks the verdict to MISCITED, an inaccessible source cannot be supported, a retracted source cannot be supported, a fuzzy match never becomes a verified quote, and limited context caps confidence. "Real link, real quote, misleading claim" is a failure the product catches by design.
+The four checks are deterministic code, not model judgment, and code constrains any argued ruling: a quotation not in the opinion locks the ruling to Miscited, a near-quotation is never a verified one, and partial context caps confidence. "Not in CourtListener" is never presented as proof a case is fake, and Westlaw/Lexis numbers are flagged for a manual check rather than called invented.
 
 ## Operating Context
 
-- Built at RTY Buildathon #2 (2 Dec 2026, Track 02 Research, team 3larpers). After the buildathon it continues as a **portfolio showcase**: first impressions and the 60-second demo path (README) matter most, while the tool stays honest and usable for real checks.
-- Live demo on Vercel (https://courtroom-eta.vercel.app/) runs scripted arguments with live source retrieval and Python quote checks. The local build (`run.ps1`, FastAPI + Uvicorn) supports live model calls (DeepSeek or OpenAI), polling and cancellation.
-- Workspaces: **Trial** (research a question, audit a pasted answer, run the sample case, build up to four claims, read the case file), **Eval and rules** (bare vs harnessed delivery on the bundled case), **Numbers mode** (recompute a growth claim from a bundled synthetic CSV).
-- Output: a structured case file and a Markdown export.
+- Built at RTY Buildathon #2 (team 3larpers), continued as a portfolio showcase and a usable tool.
+- Live demo on Vercel. Needs `COURTLISTENER_API_TOKEN`; the hosted demo drops model keys, so argued review is off there. CourtListener allows 5 general API requests a minute per token, so quotations are checked one citation at a time after the lookup, reading the lead opinion first.
+- Input: pasted text up to 64,000 characters, or a PDF, Word (.docx, including footnotes) or text upload up to 3 MB. Nothing is stored.
+- Output: a report with one marked-up card per citation and a Markdown download.
 
 ## Capabilities and Constraints
 
-- Sources: OpenAlex and Crossref, plus Tavily web search when configured. Live results are never replaced with mock data.
-- Quote results: **Verified**, **Paraphrased** (lexical similarity only, never counted as verified), **Not found**, **Source unreachable** (kept separate from Not found).
-- Claim verdicts: **supported**, **partially supported**, **unsupported**, **miscited**.
-- Credibility signals are explainable metadata heuristics. Unknowns (peer review, citation counts and retraction status for custom sources) stay "unknown" and are never invented.
-- Limits: no paywall bypass, no OCR, no browser rendering, no full retraction database. 8 MiB / 40 PDF pages / 120,000 characters per source, with explicit truncation. Cases live in process memory (up to 20, cleared on restart). At most two active cases and two concurrent model calls.
-- Known gaps: a changed number (15,841 → 51,841) shows as a close match with no explicit number warning, and a dead link reports Source unreachable with no separate dead-link verdict.
-- The evaluation view measures quote filtering on the bundled case only. It does not show that the model improved on unseen claims, and must never be presented as if it did.
+- Citation verdicts: **Checks out**, **Problem**, **Case not found**, **Check by hand** (shown as Checking quotes while quotations are pending).
+- Quote results: found, close but not exact, not in the opinion, not checked (opinion unreadable or rate-limited; never reported as not found).
+- Argued rulings: supported, partially supported, unsupported, miscited.
+- Limits: US case law only; statutes, law reviews, id. and supra are not checked; no OCR for scanned PDFs; name matching is word-based; quotation matching is lexical.
 
 ## Brand Commitments
 
 - Name: **CourtRoom**. Team: 3larpers (Neelava Halder, Anshu Mehta, Darshil Boliwal).
-- Voice is a mix: **plain, exact wording for evidence, quote checks and results**. It never overclaims and says "unknown" when something is unknown. **Courtroom framing is reserved for the roles (Prosecutor, Defender, Judge) and the verdict.** The trial metaphor frames the debate. It never dresses up a fact.
-- Status labels use the product's terms exactly (Verified, Paraphrased, Not found, Source unreachable; supported, partially supported, unsupported, miscited).
+- Voice: plain and exact for checks and results, never overclaiming, never legal advice. Courtroom framing is reserved for the Prosecutor, Defender and Judge.
 
 ## Evidence on Hand
 
 - Live demo URL and public GitHub repo (`vxatmos08/CourtRoom`).
-- Bundled sample case (one real excerpt, one invented quotation, one semantic overclaim, one fabricated citation), the bundled synthetic CSV (`static/sample-index.csv`), and the check reports described in `docs/G1-CHECKS.md` and `docs/G2-CHECKS.md`.
-- The identity-invariance regression test (name, gender, religion, disability, age) is a bounded check, not a fairness certification.
-- There are no users, testimonials, accuracy benchmarks or held-out evaluations. Do not fabricate any.
+- A recorded sample brief (`app/sample_brief.json`, from `scripts/sample_brief.txt`) mixing real Supreme Court citations with citations the *Mata* court found invented; results recorded from CourtListener on 14 December 2026.
+- There are no users, testimonials or accuracy benchmarks. Do not fabricate any.
 
 ## Product Principles
 
-1. **Code before opinion.** What code can check (quote presence, reachability, arithmetic) is checked in code and shown as such. Model argument comes second and cannot override it.
-2. **Unknown is an answer.** Missing data is shown as unknown, never filled in or smoothed over.
-3. **Show the passage.** A result is credible only when the reviewer can see the matched text, its position and its source.
-4. **Narrow, don't just reject.** The goal is a more honest claim, so results should point to what the evidence does support.
-5. **Honest demo.** Scripted, sample and live modes are always labeled, and nothing in the showcase implies more than the system does.
+1. **Code before opinion.** What code can check is checked in code and shown as such. Argument comes second and cannot override it.
+2. **Not found is not fake.** Absence from one database is reported as exactly that.
+3. **Show the record.** Every finding names the case actually at the citation and links to the opinion.
+4. **Honest demo.** Recorded, live and unavailable modes are always labeled.
 
 ## Accessibility & Inclusion
 
-The current UI already commits to keyboard access (skip link, ARIA tabs, focus-visible outlines), 44px targets, live status regions and reduced-motion support. Keep that floor, at WCAG 2.2 AA. Verdict and quote states must never rely on color alone.
+WCAG 2.2 AA floor: keyboard access, skip link, focus-visible outlines, 44px targets, live status regions, reduced-motion support. Redline marks carry visually hidden spoken labels and never rely on colour alone.

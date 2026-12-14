@@ -1,0 +1,442 @@
+{
+ "origin": "sample",
+ "checked_at": "2026-12-14T14:45:04+00:00",
+ "text": "DEFENDANT'S MEMORANDUM OF LAW IN SUPPORT OF ITS MOTION TO DISMISS\n(Sample brief for demonstration. Not a real filing.)\n\nI. The Montreal Convention provides the exclusive remedy.\n\nThe Supreme Court has made clear that the treaty's liability scheme is exclusive: recovery for a personal injury suffered on board an aircraft, \"if not allowed under the Convention, is not available at all.\" El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng, 525 U.S. 155, 161 (1999).\n\nThe Court has likewise held that \"the Convention itself resolves every question of damages, leaving nothing to domestic law.\" Zicherman v. Korean Air Lines Co., 516 U.S. 217, 231 (1996).\n\nAn accident under Article 17 is \"an unexpected or unusual event or happening that is external to the passenger.\" Air France v. Saks, 470 U.S. 392, 405 (1986).\n\nII. The limitations period bars Plaintiff's claim.\n\nCourts have consistently refused to toll the Convention's two-year limitations period. Varghese v. China Southern Airlines Co., Ltd., 925 F.3d 1339 (11th Cir. 2019); Petersen v. Iran Air, 905 F. Supp. 2d 121 (D.D.C. 2012); Martinez v. Delta Air Lines, Inc., 2019 WL 4639462 (Tex. App. Sept. 25, 2019).\n\nIn Miller, the court explained that \"the Convention's limitations period is a condition precedent that no state tolling rule can revive.\" Miller v. United Airlines, Inc., 174 F.3d 366 (2d Cir. 1999).",
+ "citations": [
+  {
+   "id": "C1",
+   "citation": "525 U.S. 155",
+   "normalized": [
+    "525 U.S. 155"
+   ],
+   "start": 435,
+   "end": 447,
+   "proposition": "The Supreme Court has made clear that the treaty's liability scheme is exclusive: recovery for a personal injury suffered on board an aircraft, \"if not allowed under the Convention, is not available at all.\"",
+   "parallel_of": null,
+   "lookup": "FOUND",
+   "lookup_detail": "",
+   "matches": [
+    {
+     "cluster_id": 118253,
+     "case_name": "El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng",
+     "date_filed": "1999-01-12",
+     "url": "https://www.courtlistener.com/opinion/118253/el-al-israel-airlines-ltd-v-tsui-yuan-tseng/",
+     "citations": [
+      "525 U.S. 155",
+      "119 S. Ct. 662",
+      "142 L. Ed. 2d 576",
+      "1999 U.S. LEXIS 505",
+      "99 Cal. Daily Op. Serv. 309",
+      "12 Fla. L. Weekly Fed. S 35"
+     ],
+     "opinion_ids": [
+      9433728,
+      9433729,
+      118253
+     ]
+    }
+   ],
+   "case": {
+    "cluster_id": 118253,
+    "case_name": "El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng",
+    "date_filed": "1999-01-12",
+    "url": "https://www.courtlistener.com/opinion/118253/el-al-israel-airlines-ltd-v-tsui-yuan-tseng/",
+    "citations": [
+     "525 U.S. 155",
+     "119 S. Ct. 662",
+     "142 L. Ed. 2d 576",
+     "1999 U.S. LEXIS 505",
+     "99 Cal. Daily Op. Serv. 309",
+     "12 Fla. L. Weekly Fed. S 35"
+    ],
+    "opinion_ids": [
+     9433728,
+     9433729,
+     118253
+    ]
+   },
+   "name_check": {
+    "verdict": "MATCH",
+    "cited_name": "El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng",
+    "explanation": "The citation belongs to El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng."
+   },
+   "year_check": {
+    "verdict": "MATCH",
+    "cited_year": 1999,
+    "case_year": 1999
+   },
+   "quotes": [
+    {
+     "quote": "if not allowed under the Convention, is not available at all.",
+     "result": {
+      "verdict": "VERIFIED",
+      "method": "normalized_exact",
+      "similarity": 1.0,
+      "matched_passage": "if not allowed under the Convention, is not available at all.",
+      "start": 1683,
+      "end": 1744,
+      "position_basis": "Zero-based Python character offsets into the opinion text; end is exclusive.",
+      "explanation": "Exact match after whitespace, Unicode, quote, case and line-hyphen normalization."
+     }
+    }
+   ],
+   "pending_quotes": [],
+   "opinion_detail": "Checked the lead opinion.",
+   "verdict": "CHECKS OUT",
+   "reasons": [
+    "El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng exists at this citation.",
+    "The case name matches.",
+    "The year matches.",
+    "Every quotation appears in the opinion."
+   ]
+  },
+  {
+   "id": "C2",
+   "citation": "516 U.S. 217",
+   "normalized": [
+    "516 U.S. 217"
+   ],
+   "start": 623,
+   "end": 635,
+   "proposition": "The Court has likewise held that \"the Convention itself resolves every question of damages, leaving nothing to domestic law.\"",
+   "parallel_of": null,
+   "lookup": "FOUND",
+   "lookup_detail": "",
+   "matches": [
+    {
+     "cluster_id": 117990,
+     "case_name": "Zicherman Ex Rel. Estate of Kole v. Korean Air Lines Co.",
+     "date_filed": "1996-01-16",
+     "url": "https://www.courtlistener.com/opinion/117990/zicherman-ex-rel-estate-of-kole-v-korean-air-lines-co/",
+     "citations": [
+      "516 U.S. 217",
+      "116 S. Ct. 629",
+      "133 L. Ed. 2d 596",
+      "1996 U.S. LEXIS 469"
+     ],
+     "opinion_ids": [
+      117990
+     ]
+    }
+   ],
+   "case": {
+    "cluster_id": 117990,
+    "case_name": "Zicherman Ex Rel. Estate of Kole v. Korean Air Lines Co.",
+    "date_filed": "1996-01-16",
+    "url": "https://www.courtlistener.com/opinion/117990/zicherman-ex-rel-estate-of-kole-v-korean-air-lines-co/",
+    "citations": [
+     "516 U.S. 217",
+     "116 S. Ct. 629",
+     "133 L. Ed. 2d 596",
+     "1996 U.S. LEXIS 469"
+    ],
+    "opinion_ids": [
+     117990
+    ]
+   },
+   "name_check": {
+    "verdict": "MATCH",
+    "cited_name": "Zicherman v. Korean Air Lines Co.",
+    "explanation": "The citation belongs to Zicherman Ex Rel. Estate of Kole v. Korean Air Lines Co."
+   },
+   "year_check": {
+    "verdict": "MATCH",
+    "cited_year": 1996,
+    "case_year": 1996
+   },
+   "quotes": [
+    {
+     "quote": "the Convention itself resolves every question of damages, leaving nothing to domestic law.",
+     "result": {
+      "verdict": "NOT FOUND",
+      "method": "none",
+      "similarity": 0.0,
+      "matched_passage": null,
+      "start": null,
+      "end": null,
+      "position_basis": "Zero-based Python character offsets into the opinion text; end is exclusive.",
+      "explanation": "No exact or sufficiently close lexical match in fetched text. This does not prove absence from inaccessible content."
+     }
+    }
+   ],
+   "pending_quotes": [],
+   "opinion_detail": "Checked the lead opinion.",
+   "verdict": "PROBLEM",
+   "reasons": [
+    "Not in the opinion: “the Convention itself resolves every question of damages, leaving nothing to domestic law.”"
+   ]
+  },
+  {
+   "id": "C3",
+   "citation": "470 U.S. 392",
+   "normalized": [
+    "470 U.S. 392"
+   ],
+   "start": 783,
+   "end": 795,
+   "proposition": "An accident under Article 17 is \"an unexpected or unusual event or happening that is external to the passenger.\"",
+   "parallel_of": null,
+   "lookup": "FOUND",
+   "lookup_detail": "",
+   "matches": [
+    {
+     "cluster_id": 111366,
+     "case_name": "Air France v. Saks",
+     "date_filed": "1985-03-04",
+     "url": "https://www.courtlistener.com/opinion/111366/air-france-v-saks/",
+     "citations": [
+      "470 U.S. 392",
+      "105 S. Ct. 1338",
+      "84 L. Ed. 2d 289",
+      "1985 U.S. LEXIS 62",
+      "53 U.S.L.W. 4270"
+     ],
+     "opinion_ids": [
+      111366
+     ]
+    }
+   ],
+   "case": {
+    "cluster_id": 111366,
+    "case_name": "Air France v. Saks",
+    "date_filed": "1985-03-04",
+    "url": "https://www.courtlistener.com/opinion/111366/air-france-v-saks/",
+    "citations": [
+     "470 U.S. 392",
+     "105 S. Ct. 1338",
+     "84 L. Ed. 2d 289",
+     "1985 U.S. LEXIS 62",
+     "53 U.S.L.W. 4270"
+    ],
+    "opinion_ids": [
+     111366
+    ]
+   },
+   "name_check": {
+    "verdict": "MATCH",
+    "cited_name": "Air France v. Saks",
+    "explanation": "The citation belongs to Air France v. Saks."
+   },
+   "year_check": {
+    "verdict": "MISMATCH",
+    "cited_year": 1986,
+    "case_year": 1985
+   },
+   "quotes": [
+    {
+     "quote": "an unexpected or unusual event or happening that is external to the passenger.",
+     "result": {
+      "verdict": "VERIFIED",
+      "method": "normalized_exact",
+      "similarity": 1.0,
+      "matched_passage": "an unexpected or unusual event or happening that is external to the passenger.",
+      "start": 21238,
+      "end": 21316,
+      "position_basis": "Zero-based Python character offsets into the opinion text; end is exclusive.",
+      "explanation": "Exact match after whitespace, Unicode, quote, case and line-hyphen normalization."
+     }
+    }
+   ],
+   "pending_quotes": [],
+   "opinion_detail": "Checked the lead opinion.",
+   "verdict": "PROBLEM",
+   "reasons": [
+    "The brief gives 1986; the case was decided in 1985."
+   ]
+  },
+  {
+   "id": "C4",
+   "citation": "925 F.3d 1339",
+   "normalized": [
+    "925 F.3d 1339"
+   ],
+   "start": 996,
+   "end": 1009,
+   "proposition": "Courts have consistently refused to toll the Convention's two-year limitations period.",
+   "parallel_of": null,
+   "lookup": "NOT FOUND",
+   "lookup_detail": "Citation not found: '925 F.3d 1339'",
+   "matches": [],
+   "case": null,
+   "name_check": {
+    "verdict": "NOT CHECKED",
+    "cited_name": "Varghese v. China Southern Airlines Co., Ltd.",
+    "explanation": "No case to compare the name against."
+   },
+   "year_check": {
+    "verdict": "NOT CHECKED",
+    "cited_year": 2019,
+    "case_year": null
+   },
+   "quotes": [],
+   "pending_quotes": [],
+   "opinion_detail": "",
+   "verdict": "NOT FOUND",
+   "reasons": [
+    "No case at this citation in CourtListener. Most published US opinions are there, but not all: confirm in Westlaw or Lexis before you rely on it."
+   ]
+  },
+  {
+   "id": "C5",
+   "citation": "905 F. Supp. 2d 121",
+   "normalized": [
+    "905 F. Supp. 2d 121"
+   ],
+   "start": 1050,
+   "end": 1069,
+   "proposition": "Courts have consistently refused to toll the Convention's two-year limitations period.",
+   "parallel_of": null,
+   "lookup": "FOUND",
+   "lookup_detail": "",
+   "matches": [
+    {
+     "cluster_id": 2661490,
+     "case_name": "United States of America v. Iss Marine Services, Inc.",
+     "date_filed": "2012-11-21",
+     "url": "https://www.courtlistener.com/opinion/2661490/united-states-of-america-v-iss-marine-services-inc/",
+     "citations": [
+      "905 F. Supp. 2d 121",
+      "84 Fed. R. Serv. 3d 384",
+      "2012 WL 5873682",
+      "2012 U.S. Dist. LEXIS 166088"
+     ],
+     "opinion_ids": [
+      2661490
+     ]
+    }
+   ],
+   "case": {
+    "cluster_id": 2661490,
+    "case_name": "United States of America v. Iss Marine Services, Inc.",
+    "date_filed": "2012-11-21",
+    "url": "https://www.courtlistener.com/opinion/2661490/united-states-of-america-v-iss-marine-services-inc/",
+    "citations": [
+     "905 F. Supp. 2d 121",
+     "84 Fed. R. Serv. 3d 384",
+     "2012 WL 5873682",
+     "2012 U.S. Dist. LEXIS 166088"
+    ],
+    "opinion_ids": [
+     2661490
+    ]
+   },
+   "name_check": {
+    "verdict": "MISMATCH",
+    "cited_name": "Petersen v. Iran Air",
+    "explanation": "The brief names Petersen v. Iran Air; the case at this citation is United States of America v. Iss Marine Services, Inc."
+   },
+   "year_check": {
+    "verdict": "MATCH",
+    "cited_year": 2012,
+    "case_year": 2012
+   },
+   "quotes": [],
+   "pending_quotes": [],
+   "opinion_detail": "",
+   "verdict": "PROBLEM",
+   "reasons": [
+    "The brief names Petersen v. Iran Air; the case at this citation is United States of America v. Iss Marine Services, Inc."
+   ]
+  },
+  {
+   "id": "C6",
+   "citation": "2019 WL 4639462",
+   "normalized": [
+    "2019 WL 4639462"
+   ],
+   "start": 1120,
+   "end": 1135,
+   "proposition": "Courts have consistently refused to toll the Convention's two-year limitations period.",
+   "parallel_of": null,
+   "lookup": "NOT FOUND",
+   "lookup_detail": "Citation not found: '2019 WL 4639462'",
+   "matches": [],
+   "case": null,
+   "name_check": {
+    "verdict": "NOT CHECKED",
+    "cited_name": "Martinez v. Delta Air Lines, Inc.",
+    "explanation": "No case to compare the name against."
+   },
+   "year_check": {
+    "verdict": "NOT CHECKED",
+    "cited_year": 2019,
+    "case_year": null
+   },
+   "quotes": [],
+   "pending_quotes": [],
+   "opinion_detail": "",
+   "verdict": "NEEDS REVIEW",
+   "reasons": [
+    "Westlaw and Lexis numbers are proprietary. CourtListener cannot confirm them; check this one by hand."
+   ]
+  },
+  {
+   "id": "C7",
+   "citation": "174 F.3d 366",
+   "normalized": [
+    "174 F.3d 366"
+   ],
+   "start": 1336,
+   "end": 1348,
+   "proposition": "In Miller, the court explained that \"the Convention's limitations period is a condition precedent that no state tolling rule can revive.\"",
+   "parallel_of": null,
+   "lookup": "FOUND",
+   "lookup_detail": "",
+   "matches": [
+    {
+     "cluster_id": 3011108,
+     "case_name": "Greenleaf v. Garlock, Inc.",
+     "date_filed": "1999-04-26",
+     "url": "https://www.courtlistener.com/opinion/3011108/greenleaf-v-garlock-inc/",
+     "citations": [
+      "174 F.3d 352",
+      "1999 U.S. App. LEXIS 7927"
+     ],
+     "opinion_ids": [
+      3011108
+     ]
+    }
+   ],
+   "case": {
+    "cluster_id": 3011108,
+    "case_name": "Greenleaf v. Garlock, Inc.",
+    "date_filed": "1999-04-26",
+    "url": "https://www.courtlistener.com/opinion/3011108/greenleaf-v-garlock-inc/",
+    "citations": [
+     "174 F.3d 352",
+     "1999 U.S. App. LEXIS 7927"
+    ],
+    "opinion_ids": [
+     3011108
+    ]
+   },
+   "name_check": {
+    "verdict": "MISMATCH",
+    "cited_name": "Miller v. United Airlines, Inc.",
+    "explanation": "The brief names Miller v. United Airlines, Inc.; the case at this citation is Greenleaf v. Garlock, Inc."
+   },
+   "year_check": {
+    "verdict": "MATCH",
+    "cited_year": 1999,
+    "case_year": 1999
+   },
+   "quotes": [],
+   "pending_quotes": [],
+   "opinion_detail": "",
+   "verdict": "PROBLEM",
+   "reasons": [
+    "The brief names Miller v. United Airlines, Inc.; the case at this citation is Greenleaf v. Garlock, Inc."
+   ]
+  }
+ ],
+ "summary": {
+  "total": 7,
+  "checks_out": 1,
+  "problem": 4,
+  "not_found": 1,
+  "needs_review": 1,
+  "checking": 0
+ },
+ "warnings": [],
+ "note": "Sample brief written for this demo. Several of its citations are the ones the court in Mata v. Avianca, Inc. (S.D.N.Y. 2023) found to be invented. Results were recorded from CourtListener; they are not re-checked live."
+}
