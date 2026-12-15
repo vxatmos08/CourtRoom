@@ -8,3 +8,6 @@ __pycache__/
 *.py[cod]
 .coverage
 artifacts/
+.vercel
+.env*
+!.env.example
