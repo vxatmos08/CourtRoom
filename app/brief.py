@@ -5,13 +5,13 @@ import re
 import time
 from datetime import datetime, timezone
 
-from app.courtlistener import BASE, CourtListener, CourtListenerError, opinion_ids
+from app.courtlistener import BASE, REQUEST_SECONDS, CourtListener, CourtListenerError, opinion_ids
 from app.models import (BriefReport, BriefSummary, CaseMatch, CitationReport, FetchResult, FetchStatus, NameCheck,
                         QuoteCheck, QuoteResult, YearCheck)
 from app.verifier import verify_quote
 
 MAX_OPINIONS = 12
-QUOTE_BUDGET = 70  # seconds one quote check may spend reading extra opinions, to stay inside a serverless request
+REQUEST_BUDGET = 90  # seconds one API request may spend on CourtListener: Vercel stops functions at 120
 PROPOSITION_WINDOW = 1200
 PROPRIETARY = re.compile(r'\b(?:WL|LEXIS|U\.S\. Dist\. LEXIS|U\.S\. App\. LEXIS)\b')
 GAP = re.compile(r'^[\s,;]*(?:at\s+)?(?:\d[\d\s,\-–—n.]*)?[\s,]*$')
@@ -21,6 +21,12 @@ ELLIPSIS = re.compile(r'\s*(?:\.\s?\.\s?\.(?:\s?\.)?|…)\s*')
 VERSUS = re.compile(r'\s+v(?:s)?\.?\s+')
 STRING_CITE = re.compile(r'^[\s,]*(?:at\s+)?(?:\d[\d\s,\-–—n.]*)?(?:\([^()]*\))?[\s,]*;')
 RESIDUE = re.compile(r'^[\s,;.]*(?:at\s+)?(?:\d[\d\s,\-–—n.]*)?(?:\([^()]*\))?[\s,;.]*')  # the pin cite and parenthetical of the previous citation
+# What follows a citation: pin cite, then up to three parentheticals (year, court, explanation), one nesting level deep.
+TAIL = re.compile(r'^[\s,]*(?:at\s+)?(?:\d[\d\s,\-–—n]*)?\s*((?:\((?:[^()]|\([^()]*\))*\)\s*){0,3})')
+SHORT_FORM = re.compile(r'\b(?:[Ii]d\.|[Ii]bid\.|supra)(?:,?\s*(?:at\s+)?\d[\d\s,\-–—]*)?')
+BRACKET = re.compile(r'\[([^\[\]]*)\]')
+SENTENCE_WORDS = {'act', 'code', 'section', 'clause', 'amendment', 'statute', 'rule', 'law', 'court', 'claim', 'claims',
+                  'here', 'there', 'case', 'it', 'this', 'so', 'too', 'well', 'again', 'below', 'above', 'trial'}
 SPECIAL = re.compile(r'(?:^|\s)((?:In re|Ex parte|In the Matter of|Matter of)\s+[^,;()]{2,120})$')
 CONNECTORS = {'of', 'the', 'and', '&', 'de', 'del', 'la', 'van', 'von', 'ex', 'rel.', 'for', 'on', 'to', 'du', 'des'}
 LEADING = {'the', 'in', 'see', 'as', 'under', 'accord', 'cf.', 'but', 'and', 'also', 'this', 'that', 'here', 'because',
@@ -58,8 +64,9 @@ def cited_name(text: str, floor: int, start: int) -> str | None:
         lower = token.lower()
         if any(mark in token for mark in '()[]:;'):
             break
-        if token.endswith('.') and len(token) > 6 and token.count('.') == 1:
-            break  # a sentence ends here, e.g. 'Airlines.'
+        if token.endswith('.') and token.count('.') == 1 and (
+                len(token) > 6 or token[:-1].isdigit() or token[:-1].lower() in SENTENCE_WORDS):
+            break  # a sentence ends here, e.g. 'Airlines.', 'Section 2.' or 'the Act.'
         if token[0].isupper() or token[0].isdigit() or lower in CONNECTORS or token == '&':
             kept.append(token)
             continue
@@ -118,10 +125,17 @@ def quotes_in(proposition: str) -> list[str]:
     return found[:6]
 
 
+def bracketed(match: re.Match) -> str:
+    # '[T]he' changes only a letter's case: keep the letter. '[courts]' replaces words: treat it like an ellipsis.
+    inner = match.group(1)
+    return inner if len(inner) <= 1 else ' … '
+
+
 def check_quote(quote: str, opinion: FetchResult) -> QuoteResult:
     # Brackets mark the brief writer's alterations and ellipses mark omissions: check each kept piece.
-    pieces = [piece for piece in ELLIPSIS.split(quote.replace('[', '').replace(']', '')) if len(piece.split()) >= 3]
-    results = [verify_quote(piece, opinion) for piece in pieces or [quote]]
+    quote = ' '.join(quote.split())[:1500]
+    pieces = [piece for piece in ELLIPSIS.split(BRACKET.sub(bracketed, quote)) if len(piece.split()) >= 3]
+    results = [verify_quote(piece, opinion) for piece in pieces or [quote.replace('[', '').replace(']', '')]]
     for verdict in ('SOURCE UNREACHABLE', 'NOT FOUND', 'PARAPHRASED'):
         worst = next((result for result in results if result.verdict == verdict), None)
         if worst:
@@ -150,7 +164,8 @@ def groups_of(items: list[dict], text: str) -> list[list[int]]:
     for index, item in enumerate(items):
         if groups:
             previous = items[groups[-1][-1]]
-            if GAP.match(text[previous['end_index']:item['start_index']]):
+            gap = text[previous['end_index']:item['start_index']]
+            if len(gap) <= 80 and GAP.match(gap):  # a pin cite and a comma: short. Long gaps skip the regex.
                 groups[-1].append(index)
                 continue
         groups.append([index])
@@ -181,7 +196,9 @@ def decide(report: CitationReport, proprietary: bool) -> tuple[str, list[str]]:
     if report.lookup == 'NOT CHECKED':
         return 'NEEDS REVIEW', [report.lookup_detail or 'This citation was not looked up.']
     if report.case is None:
-        return 'NEEDS REVIEW', ['Several cases share this citation and none matches the cited name. Pick the right one by hand.']
+        names = '; '.join(match.case_name for match in report.matches[:3])
+        return 'NEEDS REVIEW', [f'Several different cases share this citation ({names}), and the cited name does not '
+                                'pick out one of them. Check which one you mean.']
     if report.name_check.verdict == 'MISMATCH':
         reasons.append(report.name_check.explanation)
     if report.year_check.verdict == 'MISMATCH':
@@ -194,7 +211,9 @@ def decide(report: CitationReport, proprietary: bool) -> tuple[str, list[str]]:
     review = []
     for check in report.quotes:
         if check.result.verdict == 'PARAPHRASED':
-            review.append('A quotation is close to the opinion but not exact. Compare the wording.')
+            passage = ' '.join((check.result.matched_passage or '').split())
+            review.append('A quotation is close to the opinion but not exact. ' +
+                          (f'The opinion reads: “{passage[:400]}”' if passage else 'Compare the wording.'))
         if check.result.verdict == 'SOURCE UNREACHABLE':
             review.append(f'The quotation was not checked: {report.opinion_detail or "the opinion text could not be read."}')
     if review:
@@ -218,20 +237,21 @@ def finish(report: CitationReport) -> CitationReport:
     return report
 
 
-async def check_quotes(report: CitationReport, courtlistener: CourtListener) -> CitationReport:
+async def check_quotes(report: CitationReport, courtlistener: CourtListener, deadline: float | None = None) -> CitationReport:
     """Check a citation's pending quotations: the lead opinion first, then concurrences and dissents only if needed."""
+    deadline = deadline or time.monotonic() + REQUEST_BUDGET
     quotes = report.pending_quotes
     if not quotes or not report.case:
         report.pending_quotes = []
         return finish(report)
-    started, texts, detail = time.monotonic(), [], ''
+    texts, detail = [], ''
     checks: list[QuoteCheck] = []
     for index, opinion in enumerate(report.case.opinion_ids):
-        if index and time.monotonic() - started > QUOTE_BUDGET:
+        if index and time.monotonic() > deadline - REQUEST_SECONDS:
             detail = 'Only some of the opinions were read in time.'
             break
         try:
-            text = await courtlistener.opinion(opinion)
+            text = await courtlistener.opinion(opinion, deadline)
         except CourtListenerError as exc:
             detail = str(exc)
             break
@@ -246,7 +266,7 @@ async def check_quotes(report: CitationReport, courtlistener: CourtListener) -> 
     if not read:
         unread = FetchResult(requested=report.case.url, url=report.case.url, status=FetchStatus.UNREACHABLE,
                              detail=detail or 'CourtListener holds no text for this opinion.')
-        checks = [QuoteCheck(quote=quote, result=check_quote(quote, unread)) for quote in quotes]
+        checks = [QuoteCheck(quote=quote, result=await asyncio.to_thread(check_quote, quote, unread)) for quote in quotes]
     elif detail and any(check.result.verdict == 'NOT FOUND' for check in checks):
         # Not found in the part we read is not the same as not in the opinion.
         checks = [check if check.result.verdict != 'NOT FOUND' else QuoteCheck(quote=check.quote, result=check_quote(
@@ -260,26 +280,78 @@ async def check_quotes(report: CitationReport, courtlistener: CourtListener) -> 
     return finish(report)
 
 
+def sentence_end(text: str) -> int:
+    """Where the sentence that `text` continues ends: a period, ? or ! outside quotation marks, before a capital."""
+    inside = False
+    for index, char in enumerate(text):
+        if char in '“”"':
+            inside = (not inside) if char == '"' else char == '“'
+            if not inside and index and text[index - 1] in '.!?' and (index + 1 == len(text) or text[index + 1].isspace()):
+                return index + 1
+            continue
+        if char in '.!?' and not inside:
+            after = text[index + 1:index + 3]
+            word = re.findall(r'[A-Za-z.]+$', text[:index])
+            if word and (len(word[0]) == 1 or word[0].lower() in {'v', 'e.g', 'i.e', 'u.s', 'co', 'inc', 'corp', 'no', 'id'}):
+                continue
+            if not after.strip() or (after[0].isspace() and after.strip()[:1].isupper()):
+                return index + 1
+    return len(text)
+
+
+def choose(name: str | None, year: int | None, matches: list[CaseMatch], raw: list[dict]) -> CaseMatch | None:
+    """Pick the case for an ambiguous citation. CourtListener sometimes holds two records of one case; those are
+    the same case, so pick one, preferring the record whose year matches the brief."""
+    named = [match for match, cluster in zip(matches, raw) if check_name(name, match, other_names(cluster)).verdict == 'MATCH']
+    pool = named or (matches if len({' '.join(sorted(significant(m.case_name))) for m in matches}) == 1 else [])
+    if not pool:
+        return None
+    if len({' '.join(sorted(significant(m.case_name))) for m in pool}) > 1:
+        return None  # different cases both fit the cited name
+    dated = [match for match in pool if check_year(year, match).verdict == 'MATCH']
+    return (dated or pool)[0]
+
+
 async def check_brief(text: str, courtlistener: CourtListener, defer_quotes: bool = False) -> BriefReport:
-    items = sorted((item for item in await courtlistener.lookup(text)
+    deadline = time.monotonic() + REQUEST_BUDGET
+    items = sorted((item for item in await courtlistener.lookup(text, deadline)
                     if isinstance(item.get('start_index'), int) and isinstance(item.get('end_index'), int)),
                    key=lambda item: item['start_index'])
     warnings = []
     if not items:
         warnings.append('No case citations were found. Statutes, law reviews, id. and supra citations are not checked.')
+    short_forms = len(SHORT_FORM.findall(text))
+    if items and short_forms:
+        warnings.append(f'{short_forms} short-form citation{"s" if short_forms != 1 else ""} (id., supra) '
+                        'were not looked up. A quotation just before an id. is checked against the case it refers to.')
     reports: list[CitationReport] = []
     clusters: dict[int, dict] = {}
+    quoted: dict[str, list[str]] = {}  # report id -> quotations offered for it
     floor = 0
     previous = ''
-    for group in groups_of(items, text):
+    last_primary: CitationReport | None = None
+    groups = groups_of(items, text)
+
+    def offer(report: CitationReport | None, quotes: list[str]):
+        if report is not None and quotes:
+            found = quoted.setdefault(report.id, [])
+            found.extend(quote for quote in quotes if quote not in found)
+
+    for number, group in enumerate(groups):
         first, last = items[group[0]], items[group[-1]]
         paragraph = text.rfind('\n\n', 0, first['start_index'])
         lower = max(floor, paragraph + 2 if paragraph >= 0 else 0, first['start_index'] - PROPOSITION_WINDOW)
         name = cited_name(text, lower, first['start_index'])
         name_start = text.rfind(name.split(' v. ')[0], lower, first['start_index']) if name else -1
         raw = text[lower:name_start if name_start > lower else first['start_index']]
+        shorts = list(SHORT_FORM.finditer(raw))
+        if shorts:
+            # 'Id.' points back to the last case: what comes before it is offered for that case, not this one.
+            offer(last_primary, quotes_in(raw[:shorts[-1].start()]))
+            raw = raw[shorts[-1].end():]
         proposition = RESIDUE.sub('', raw).strip()
-        inherited = bool(previous) and lower == floor and bool(STRING_CITE.match(raw)) and len(proposition.split()) < 3
+        inherited = (not shorts and bool(previous) and lower == floor and bool(STRING_CITE.match(raw))
+                     and len(proposition.split()) < 3)
         if inherited:
             proposition = previous  # a string cite: every case in it is offered for the same sentence
         previous = proposition
@@ -288,17 +360,15 @@ async def check_brief(text: str, courtlistener: CourtListener, defer_quotes: boo
         for position, index in enumerate(group):
             item = items[index]
             status = lookup_status(item)
-            raw = [cluster for cluster in item.get('clusters') or [] if isinstance(cluster, dict) and cluster.get('id')]
-            for cluster in raw:
+            found = [cluster for cluster in item.get('clusters') or [] if isinstance(cluster, dict) and cluster.get('id')]
+            for cluster in found:
                 clusters[int(cluster['id'])] = cluster
-            matches = [case_match(cluster) for cluster in raw]
+            matches = [case_match(cluster) for cluster in found]
             chosen = None
             if status == 'FOUND' and matches:
                 chosen = matches[0]
             elif status == 'AMBIGUOUS':
-                named = [match for match, cluster in zip(matches, raw)
-                         if check_name(name, match, other_names(cluster)).verdict == 'MATCH']
-                chosen = named[0] if len(named) == 1 else None
+                chosen = choose(name, year, matches, found)
             cluster = clusters.get(chosen.cluster_id) if chosen else None
             report = CitationReport(
                 id=f'C{len(reports) + 1}', citation=str(item.get('citation') or text[item['start_index']:item['end_index']]),
@@ -317,18 +387,48 @@ async def check_brief(text: str, courtlistener: CourtListener, defer_quotes: boo
                 if primary.case and report.case and report.case.cluster_id != primary.case.cluster_id:
                     report.verdict, report.reasons = 'PROBLEM', [
                         f'This parallel citation points to {report.case.case_name}, not {primary.case.case_name}.']
-        quotes = [] if inherited else quotes_in(proposition)  # a quotation belongs to the first case after it
-        # A quotation is checked only against the case the brief named: under the wrong name it means nothing.
-        if primary.case and quotes and primary.name_check.verdict != 'MISMATCH':
-            primary.pending_quotes = quotes
-        floor = last['end_index']
+        if not inherited:
+            offer(primary, quotes_in(proposition))  # a quotation before a citation belongs to it
+        # What follows: an explanatory parenthetical, or the rest of a sentence the citation sits in
+        # ('In Miranda, 384 U.S. 436 (1966), the Court held that "..."'), is offered for this case too.
+        bound = items[groups[number + 1][0]]['start_index'] if number + 1 < len(groups) else len(text)
+        stop = text.find('\n\n', last['end_index'], bound)
+        bound = stop if stop >= 0 else bound
+        tail = text[last['end_index']:bound]
+        after = TAIL.match(tail)
+        offer(primary, quotes_in(after.group(1)))
+        rest = tail[after.end():]
+        consumed = after.end()
+        if rest.lstrip()[:1] == ',' or rest.lstrip()[:1].islower():
+            end_of_sentence = sentence_end(rest)
+            offer(primary, quotes_in(rest[:end_of_sentence]))
+            consumed += end_of_sentence
+        floor = last['end_index'] + consumed
+        last_primary = primary
+    if last_primary is not None:
+        shorts = list(SHORT_FORM.finditer(text, floor))
+        if shorts:
+            offer(last_primary, quotes_in(text[floor:shorts[-1].start()]))
+    for report in reports:
+        quotes = quoted.get(report.id, [])[:6]
+        if not quotes or not report.case:
+            continue
+        if report.name_check.verdict == 'MISMATCH':
+            # A quotation is checked only against the case the brief named: under the wrong name it means nothing.
+            report.unchecked_quotes = quotes
+        else:
+            report.pending_quotes = quotes
     for report in reports:
         finish(report)
     if not defer_quotes:
         waiting = [report for report in reports if report.pending_quotes]
         if len(waiting) > MAX_OPINIONS:
             warnings.append(f'Quotations were checked for the first {MAX_OPINIONS} citations only.')
-        for report in waiting[:MAX_OPINIONS]:  # in order: CourtListener allows 5 requests a minute
-            await check_quotes(report, courtlistener)
+        for position, report in enumerate(waiting[:MAX_OPINIONS]):  # in order: CourtListener allows 5 requests a minute
+            if time.monotonic() > deadline - REQUEST_SECONDS:
+                warnings.append(f'Time ran out before {len(waiting[:MAX_OPINIONS]) - position} citations\' quotations were '
+                                'checked. They are marked CHECKING: send each to POST /api/briefs/quotes.')
+                break
+            await check_quotes(report, courtlistener, deadline)
     return BriefReport(origin='live', checked_at=now(), text=text, citations=reports,
                        summary=summarize(reports), warnings=warnings)

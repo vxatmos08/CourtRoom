@@ -68,7 +68,8 @@ code, kbd, samp, pre { font-family: var(--mono); font-size: 0.875em; }
 * { scrollbar-color: var(--rule-strong) transparent; scrollbar-width: thin; }
 textarea { caret-color: var(--blue); }
 
-.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important;
+  padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; left: var(--s4); top: -64px; z-index: 50; padding: var(--s2) var(--s4); background: var(--ink); color: #fff; }
 .skip-link:focus { top: var(--s4); }
 .wrap { width: min(var(--page), 100% - 2 * clamp(16px, 4vw, 48px)); margin-inline: auto; }

@@ -1,6 +1,6 @@
 {
  "origin": "sample",
- "checked_at": "2026-12-14T14:45:04+00:00",
+ "checked_at": "2026-12-15T15:44:54+00:00",
  "text": "DEFENDANT'S MEMORANDUM OF LAW IN SUPPORT OF ITS MOTION TO DISMISS\n(Sample brief for demonstration. Not a real filing.)\n\nI. The Montreal Convention provides the exclusive remedy.\n\nThe Supreme Court has made clear that the treaty's liability scheme is exclusive: recovery for a personal injury suffered on board an aircraft, \"if not allowed under the Convention, is not available at all.\" El Al Israel Airlines, Ltd. v. Tsui Yuan Tseng, 525 U.S. 155, 161 (1999).\n\nThe Court has likewise held that \"the Convention itself resolves every question of damages, leaving nothing to domestic law.\" Zicherman v. Korean Air Lines Co., 516 U.S. 217, 231 (1996).\n\nAn accident under Article 17 is \"an unexpected or unusual event or happening that is external to the passenger.\" Air France v. Saks, 470 U.S. 392, 405 (1986).\n\nII. The limitations period bars Plaintiff's claim.\n\nCourts have consistently refused to toll the Convention's two-year limitations period. Varghese v. China Southern Airlines Co., Ltd., 925 F.3d 1339 (11th Cir. 2019); Petersen v. Iran Air, 905 F. Supp. 2d 121 (D.D.C. 2012); Martinez v. Delta Air Lines, Inc., 2019 WL 4639462 (Tex. App. Sept. 25, 2019).\n\nIn Miller, the court explained that \"the Convention's limitations period is a condition precedent that no state tolling rule can revive.\" Miller v. United Airlines, Inc., 174 F.3d 366 (2d Cir. 1999).",
  "citations": [
   {
@@ -72,15 +72,16 @@
       "verdict": "VERIFIED",
       "method": "normalized_exact",
       "similarity": 1.0,
-      "matched_passage": "if not allowed under the Convention, is not available at all.",
+      "matched_passage": "if not allowed under the Convention, is not available at all",
       "start": 1683,
-      "end": 1744,
+      "end": 1743,
       "position_basis": "Zero-based Python character offsets into the opinion text; end is exclusive.",
       "explanation": "Exact match after whitespace, Unicode, quote, case and line-hyphen normalization."
      }
     }
    ],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "Checked the lead opinion.",
    "verdict": "CHECKS OUT",
    "reasons": [
@@ -160,6 +161,7 @@
     }
    ],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "Checked the lead opinion.",
    "verdict": "PROBLEM",
    "reasons": [
@@ -229,15 +231,16 @@
       "verdict": "VERIFIED",
       "method": "normalized_exact",
       "similarity": 1.0,
-      "matched_passage": "an unexpected or unusual event or happening that is external to the passenger.",
+      "matched_passage": "an unexpected or unusual event or happening that is external to the passenger",
       "start": 21238,
-      "end": 21316,
+      "end": 21315,
       "position_basis": "Zero-based Python character offsets into the opinion text; end is exclusive.",
       "explanation": "Exact match after whitespace, Unicode, quote, case and line-hyphen normalization."
      }
     }
    ],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "Checked the lead opinion.",
    "verdict": "PROBLEM",
    "reasons": [
@@ -270,6 +273,7 @@
    },
    "quotes": [],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "",
    "verdict": "NOT FOUND",
    "reasons": [
@@ -332,6 +336,7 @@
    },
    "quotes": [],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "",
    "verdict": "PROBLEM",
    "reasons": [
@@ -364,6 +369,7 @@
    },
    "quotes": [],
    "pending_quotes": [],
+   "unchecked_quotes": [],
    "opinion_detail": "",
    "verdict": "NEEDS REVIEW",
    "reasons": [
@@ -422,6 +428,9 @@
    },
    "quotes": [],
    "pending_quotes": [],
+   "unchecked_quotes": [
+    "the Convention's limitations period is a condition precedent that no state tolling rule can revive."
+   ],
    "opinion_detail": "",
    "verdict": "PROBLEM",
    "reasons": [

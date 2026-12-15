@@ -1,13 +1,29 @@
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_BRIEF_CHARS = 64_000  # CourtListener reads at most 64,000 characters per lookup.
 
 
+def without_surrogates(value):
+    # A lone UTF-16 surrogate is valid JSON but cannot be encoded back out: drop it from every string sent to us.
+    if isinstance(value, str):
+        return value.encode('utf-8', 'ignore').decode('utf-8') if any('\ud800' <= c <= '\udfff' for c in value) else value
+    if isinstance(value, list):
+        return [without_surrogates(item) for item in value]
+    if isinstance(value, dict):
+        return {key: without_surrogates(item) for key, item in value.items()}
+    return value
+
+
 class InputModel(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+    @model_validator(mode='before')
+    @classmethod
+    def clean_text(cls, data):
+        return without_surrogates(data)
 
 
 class BriefRequest(InputModel):
@@ -75,7 +91,7 @@ class CaseMatch(BaseModel):
     date_filed: str | None = None
     url: str
     citations: list[str] = Field(default_factory=list)
-    opinion_ids: list[int] = Field(default_factory=list, description='Lead opinion first, then any others.')
+    opinion_ids: list[int] = Field(default_factory=list, max_length=4, description='Lead opinion first, then up to three others.')
 
 
 class NameCheck(BaseModel):
@@ -110,7 +126,9 @@ class CitationReport(BaseModel):
     name_check: NameCheck
     year_check: YearCheck
     quotes: list[QuoteCheck] = Field(default_factory=list)
-    pending_quotes: list[str] = Field(default_factory=list, max_length=6)
+    pending_quotes: list[Annotated[str, Field(max_length=1500)]] = Field(default_factory=list, max_length=6)
+    unchecked_quotes: list[str] = Field(default_factory=list, max_length=6,
+                                        description='Quotations not checked because the citation is for a different case.')
     opinion_detail: str = ''
     verdict: CitationVerdict
     reasons: list[str] = Field(default_factory=list)

@@ -1,16 +1,19 @@
 import asyncio
 import json
 import os
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.brief import check_brief, check_quotes
 from app.config import ROOT, Settings
-from app.courtlistener import CourtListener, CourtListenerError
+from app.courtlistener import REQUEST_SECONDS, CourtListener, CourtListenerError
 from app.debate import argue
 from app.documents import DocumentError, extract
 from app.llm import CourtroomAdapter
@@ -26,7 +29,7 @@ async def lifespan(app: FastAPI):
     # The hosted demo never spends model credits: it drops model keys. CourtListener is free, so its token stays.
     app.state.settings = (Settings(_env_file=None, openai_api_key='', deepseek_api_key='')
                           if app.state.hosted_demo else Settings())
-    async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=8), trust_env=False,
+    async with httpx.AsyncClient(timeout=httpx.Timeout(REQUEST_SECONDS, connect=8), trust_env=False,
                                  headers={'User-Agent': 'CourtRoom/0.4 (citation checker)'}) as client:
         app.state.courtlistener = CourtListener(client, app.state.settings.courtlistener_api_token.get_secret_value())
         app.state.adapter = CourtroomAdapter(app.state.settings)
@@ -40,6 +43,57 @@ app = FastAPI(title='CourtRoom', version='0.4.0', lifespan=lifespan,
               description='Check every case citation in a brief: the case exists, the name and year match, '
                           'and the quoted words are in the opinion. Case data from CourtListener.')
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
+
+# Requests a minute from one address. CourtListener allows the whole site 5 a minute, so one visitor must not
+# be able to spend it all. This counts per server instance; it is a brake, not a guarantee.
+LIMITS = {'/api/briefs/check': 4, '/api/briefs/quotes': 30, '/api/briefs/extract': 10, '/api/briefs/argue': 6}
+recent: dict[tuple[str, str], deque] = defaultdict(deque)
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
+       "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+
+
+def visitor(request: Request) -> str:
+    forwarded = request.headers.get('x-forwarded-for', '')
+    return forwarded.split(',')[0].strip() or (request.client.host if request.client else 'unknown')
+
+
+@app.middleware('http')
+async def guard(request: Request, call_next):
+    limit = LIMITS.get(request.url.path) if request.method == 'POST' else None
+    if limit:
+        key, now = (visitor(request), request.url.path), time.monotonic()
+        stamps = recent[key]
+        while stamps and now - stamps[0] > 60:
+            stamps.popleft()
+        if len(stamps) >= limit:
+            wait = int(61 - (now - stamps[0]))
+            return JSONResponse({'detail': f'Too many requests from your connection. Try again in {wait} seconds.'},
+                                status_code=429, headers={'Retry-After': str(wait)})
+        stamps.append(now)
+        if len(recent) > 5000:  # forget idle visitors
+            for stale in [item for item, times in recent.items() if not times or now - times[-1] > 60]:
+                del recent[stale]
+    response = await call_next(request)
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    if not request.url.path.startswith(('/docs', '/redoc')):  # the API docs page loads its scripts from a CDN
+        response.headers.setdefault('Content-Security-Policy', CSP)
+        response.headers.setdefault('X-Frame-Options', 'DENY')
+    if request.url.path in ('/', '/app', '/api/briefs/sample'):
+        response.headers.setdefault('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400')
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, exc: RequestValidationError):
+    # Say what is wrong without echoing the input back: a rejected upload can be megabytes.
+    errors = exc.errors()
+    if any(list(error.get('loc', ()))[-1:] == ['content_base64'] and error.get('type') == 'string_too_long' for error in errors):
+        return JSONResponse({'detail': 'Files can be up to 3 MB.'}, status_code=422)
+    if any(list(error.get('loc', ()))[-1:] == ['text'] and error.get('type') == 'string_too_long' for error in errors):
+        return JSONResponse({'detail': 'A brief can be up to 64,000 characters (about 50 pages).'}, status_code=422)
+    return JSONResponse({'detail': [{key: error[key] for key in ('loc', 'msg', 'type') if key in error}
+                                    for error in errors]}, status_code=422)
 
 
 @app.get('/', include_in_schema=False)
@@ -76,6 +130,9 @@ async def check(body: BriefRequest, request: Request):
 @app.post('/api/briefs/quotes', response_model=CitationReport)
 async def quotes(body: QuotesRequest, request: Request):
     """Check one citation's pending quotations against its opinion, after a check with defer_quotes."""
+    if not body.citation.pending_quotes or not body.citation.case:
+        raise HTTPException(422, 'This citation has no quotations waiting to be checked.')
+    body.citation.quotes = []
     try:
         return await check_quotes(body.citation, request.app.state.courtlistener)
     except CourtListenerError as exc:

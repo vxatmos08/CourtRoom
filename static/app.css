@@ -1,6 +1,6 @@
 /* Workspace (/app): paste or upload a brief, then read the report as a marked-up document. */
 
-.ask:focus-within { box-shadow: var(--lift), 0 0 0 1px var(--blue); }
+.ask:focus-within { box-shadow: var(--lift), 0 0 0 2px var(--blue); }
 .ask.dropping { border-color: var(--blue); background: var(--blue-wash); }
 .utility { display: flex; align-items: center; gap: var(--s3); }
 .topnav.views { margin-left: var(--s4); margin-right: auto; }
@@ -111,3 +111,6 @@
   .trial.changed .trial-text::before { left: 14px; }
   .trial-comments { padding-left: var(--s4); }
 }
+
+.report.is-stale { opacity: 0.45; pointer-events: none; transition: opacity 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { .report.is-stale { transition: none; } }

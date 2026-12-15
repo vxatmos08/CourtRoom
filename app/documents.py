@@ -2,18 +2,22 @@
 import base64
 import binascii
 import re
+import time
 import zipfile
 from io import BytesIO
 from xml.etree import ElementTree
 
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf.errors import PyPdfError
 
 from app.models import MAX_BRIEF_CHARS, ExtractedText, UploadRequest
 
 MAX_BYTES = 3 * 1024 * 1024
 MAX_PAGES = 150
 MAX_XML_BYTES = 25 * 1024 * 1024
+PDF_SECONDS = 12  # a crafted PDF can take seconds a page: stop reading rather than tie up the server
+MAX_PAGE_CONTENT = 2 * 1024 * 1024  # bytes of drawing instructions in one page; text pages use far less
+MAX_PDF_CONTENT = 16 * 1024 * 1024
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
 
@@ -42,7 +46,7 @@ def word_paragraphs(xml: bytes) -> list[str]:
 def from_docx(data: bytes) -> tuple[str, list[str]]:
     try:
         archive = zipfile.ZipFile(BytesIO(data))
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, OSError, EOFError, ValueError):
         raise DocumentError('This .docx file is damaged or is not a Word document.') from None
     with archive:
         names = set(archive.namelist())
@@ -58,27 +62,47 @@ def from_docx(data: bytes) -> tuple[str, list[str]]:
                     found = word_paragraphs(archive.read(part))
                     if found:
                         notes.append(label + '\n\n' + '\n\n'.join(found))
-        except ElementTree.ParseError:
-            raise DocumentError('This .docx file could not be read.') from None
+        except (ElementTree.ParseError, zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, EOFError,
+                ValueError, KeyError):
+            # Damaged entries, encrypted entries, unknown compression, entity tricks: all just unreadable.
+            raise DocumentError('This .docx file is damaged, encrypted or could not be read.') from None
     warnings = ['Footnotes and endnotes are added after the body text.'] if notes else []
     return '\n\n'.join([*body, *notes]), warnings
 
 
 def from_pdf(data: bytes) -> tuple[str, int, list[str]]:
+    started, texts, budget, stopped = time.monotonic(), [], MAX_PDF_CONTENT, ''
     try:
         reader = PdfReader(BytesIO(data))
-        if reader.is_encrypted:
-            raise DocumentError('This PDF is password-protected.')
+        if reader.is_encrypted and not reader.decrypt(''):
+            raise DocumentError('This PDF is password-protected. Remove the password, or paste the text.')
         pages = reader.pages
-        texts = [(page.extract_text() or '').strip() for page in list(pages)[:MAX_PAGES]]
-    except (PdfReadError, ValueError, KeyError, TypeError):
-        raise DocumentError('This PDF could not be read.') from None
-    warnings = []
+        for page in list(pages)[:MAX_PAGES]:
+            if time.monotonic() - started > PDF_SECONDS:
+                stopped = 'Reading this PDF took too long, so only its first pages were read.'
+                break
+            contents = page.get_contents()
+            size = len(contents.get_data()) if contents is not None else 0
+            budget -= size
+            if size > MAX_PAGE_CONTENT or budget < 0:
+                stopped = 'This PDF has unusually heavy pages, so only its first pages were read.'
+                break
+            texts.append((page.extract_text() or '').strip())
+            if sum(len(text) for text in texts) > MAX_BRIEF_CHARS:
+                break  # everything after this would be cut anyway
+    except DocumentError:
+        raise
+    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError, OSError,
+            NotImplementedError, ZeroDivisionError):
+        raise DocumentError('This PDF is damaged or could not be read.') from None
+    warnings = [stopped] if stopped else []
     if len(pages) > MAX_PAGES:
         warnings.append(f'Only the first {MAX_PAGES} pages were read.')
     text = '\n\n'.join(text for text in texts if text)
     # Rejoin words that the PDF hyphenated across lines.
     text = re.sub(r'(\w)-\n(\w)', r'\1\2', text)
+    if not text.strip() and stopped:
+        raise DocumentError('This PDF could not be read in reasonable time. Paste the text instead.')
     if not text.strip():
         raise DocumentError('This PDF has no text layer (it looks scanned). Run OCR on it first, or paste the text.')
     return text, len(pages), warnings

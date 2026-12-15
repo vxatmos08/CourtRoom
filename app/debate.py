@@ -37,7 +37,9 @@ def validate_evidence(result: RoleResult, context: str) -> RoleResult:
     normalized, _ = normalize_with_positions(context)
     prose = result.content.ruling if isinstance(result.content, JudgeDecision) else result.content.argument
     # Also inspect prose in case the model disobeys the no-quotation-marks instruction.
-    inline = re.findall(r'["“]([^"”]{12,})["”]', prose)
+    # Quoted text in any style must come from the opinion: double, curly single, guillemets, or plain single quotes.
+    inline = [*re.findall(r'["“]([^"”]{12,})["”]', prose), *re.findall(r'‘([^‘’]{12,})’', prose),
+              *re.findall(r'«\s*([^«»]{12,}?)\s*»', prose), *re.findall(r"(?:^|\s)'([^']{12,})'(?=[\s.,;:!?)]|$)", prose)]
     for quote in [*result.content.evidence_quotes, *inline]:
         needle, _ = normalize_with_positions(quote)
         if len(needle) < 12 or needle not in normalized:

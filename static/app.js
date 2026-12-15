@@ -50,18 +50,24 @@ async function api(path, method = 'GET', data) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error('Could not reach CourtRoom. Check your connection and try again.');
+    const error = new Error('Could not reach CourtRoom. Check your connection and try again.');
+    error.status = 0;
+    throw error;
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    if (Array.isArray(body.detail)) throw new Error(body.detail[0].msg);
-    throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed (HTTP ' + response.status + ').');
+    const fallback = response.status === 504 ? 'CourtListener took too long to answer.' : 'Request failed (HTTP ' + response.status + ').';
+    const error = new Error(Array.isArray(body.detail) ? body.detail[0].msg : typeof body.detail === 'string' ? body.detail : fallback);
+    error.status = response.status;
+    error.retryAfter = Number(response.headers.get('retry-after')) || 0;
+    throw error;
   }
   return response.json();
 }
 
-function externalLink(url, label) {
+function externalLink(url, label, name) {
   const anchor = node('a');
+  if (name) anchor.setAttribute('aria-label', name);
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:' || parsed.hostname !== 'www.courtlistener.com') return node('span', label);
@@ -128,11 +134,14 @@ async function checkBrief(event) {
   if (state.busy) return;
   const text = $('brief-text').value.trim();
   if (text.length < 10) {
-    status('Paste a brief or upload a file first.', true);
+    status(text ? 'A brief needs at least 10 characters.' : 'Paste a brief or upload a file first.', true);
     return $('brief-text').focus();
   }
   if (!state.live) return status('Live checks are off on this server: it has no CourtListener token. Open the sample brief instead.', true);
   setBusy(true, 'Checking…');
+  state.run += 1;  // stop checking the previous report's quotations
+  $('report').classList.add('is-stale');
+  $('report').setAttribute('aria-busy', 'true');
   status('Finding citations and looking them up in CourtListener. Long briefs take up to a minute.');
   try {
     showReport(await api('/api/briefs/check', 'POST', { text, defer_quotes: true }));
@@ -142,6 +151,8 @@ async function checkBrief(event) {
     status(error.message, true);
   } finally {
     setBusy(false);
+    $('report').classList.remove('is-stale');
+    $('report').removeAttribute('aria-busy');
   }
 }
 
@@ -219,10 +230,14 @@ function citationLine(citation, parallels) {
   return line;
 }
 
+// The icon shows the result; the hidden word says it, so a screen reader never hears 'Name matches' on a cross.
+const SAID = { yes: 'yes', no: 'no', unknown: 'not confirmed', skip: 'not checked' };
 function checkRow(label, outcome, detail) {
   const row = node('li', undefined, 'check-row');
   const theme = { yes: 'good', no: 'bad', unknown: 'warn', skip: 'muted' }[outcome];
-  row.append(icon({ good: 'check', bad: 'cross', warn: 'question', muted: 'dot' }[theme], theme), node('span', label));
+  const name = node('span', label);
+  name.append(node('span', ': ' + SAID[outcome] + (detail ? ', ' : ''), 'visually-hidden'));
+  row.append(icon({ good: 'check', bad: 'cross', warn: 'question', muted: 'dot' }[theme], theme), name);
   if (detail) row.append(node('span', detail, 'check-detail'));
   return row;
 }
@@ -244,12 +259,15 @@ function codeComment(citation) {
     const missing = citation.quotes.some(check => check.result.verdict === 'NOT FOUND');
     checks.append(checkRow('Quotes found', found === citation.quotes.length ? 'yes' : missing ? 'no' : 'unknown',
       found + ' of ' + citation.quotes.length));
+  } else if (citation.unchecked_quotes.length) {
+    checks.append(checkRow('Quotes', 'skip', 'not checked: the citation is for a different case'));
   } else {
     checks.append(checkRow('Quotes', 'skip', 'none quoted'));
   }
   box.append(checks);
   if (citation.verdict !== 'CHECKS OUT') for (const reason of citation.reasons) box.append(node('p', reason));
-  if (citation.case) box.append(externalLink(citation.case.url, 'Read the opinion on CourtListener'));
+  if (citation.case) box.append(externalLink(citation.case.url, 'Read the opinion on CourtListener',
+    'Read ' + citation.case.case_name + ' on CourtListener (opens in a new tab)'));
   return box;
 }
 
@@ -358,7 +376,8 @@ function headline(summary) {
   const parts = [];
   if (wrong) parts.push(plural(wrong, 'citation') + ' to fix');
   if (summary.needs_review) parts.push(summary.needs_review + ' to check by hand');
-  return parts.join(', ') + ', out of ' + summary.total + '.';
+  const pending = summary.checking ? ' Still checking quotations for ' + summary.checking + '.' : '';
+  return parts.join(', ') + ', out of ' + summary.total + '.' + pending;
 }
 
 function renderFindings() {
@@ -383,7 +402,10 @@ function markdown(report) {
     if (citation.name_check.cited_name) lines.push('Cited as: ' + citation.name_check.cited_name);
     if (citation.case) lines.push('Case at this citation: ' + citation.case.case_name + ' (' + citation.case.url + ')');
     for (const reason of citation.reasons) lines.push('- ' + reason);
-    for (const check of citation.quotes) lines.push('- Quote ' + check.result.verdict.toLowerCase() + ': “' + check.quote + '”');
+    for (const check of citation.quotes) {
+      if (!citation.reasons.some(reason => reason.includes(check.quote))) lines.push('- Quote ' + check.result.verdict.toLowerCase() + ': “' + check.quote + '”');
+    }
+    for (const quote of citation.unchecked_quotes) lines.push('- Quote not checked (different case): “' + quote + '”');
     lines.push('');
   }
   lines.push('Not legal advice. CourtListener holds most published US opinions but not all; confirm anything flagged before filing.');
@@ -398,37 +420,55 @@ function summarize(citations) {
 }
 
 // Quotations are checked one citation at a time: CourtListener allows 5 opinion requests a minute.
+const RETRY_STATUSES = [0, 429, 502, 503, 504];
+const pause = seconds => new Promise(resolve => setTimeout(resolve, seconds * 1000));
+
 async function checkPendingQuotes() {
   const run = ++state.run;
   const waiting = () => state.report.citations.filter(citation => citation.pending_quotes.length);
-  const total = waiting().length;
-  let done = 0;
+  const progress = $('quote-progress');
+  let failures = 0;
   while (state.report && run === state.run && waiting().length) {
     const citation = waiting()[0];
-    $('quote-progress').hidden = false;
-    $('quote-progress').textContent = 'Checking quotations against the opinions: ' + (done + 1) + ' of ' + total +
-      '. CourtListener allows five opinion requests a minute, so this can take a while.';
+    const left = waiting().length;
+    progress.hidden = false;
+    progress.textContent = 'Checking quotations against the opinions: ' + plural(left, 'citation') + ' left. ' +
+      'CourtListener allows five requests a minute, so this can take a while.';
+    const slow = setTimeout(() => {
+      if (run === state.run) progress.textContent = 'Waiting for CourtListener’s rate limit: ' + plural(left, 'citation') + ' left.';
+    }, 8000);
     try {
       const checked = await api('/api/briefs/quotes', 'POST', { citation });
       if (run !== state.run) return;
+      failures = 0;
       state.report.citations = state.report.citations.map(item => item.id === checked.id ? checked : item);
     } catch (error) {
       if (run !== state.run) return;
-      $('quote-progress').textContent = error.message + ' Quotations still marked “checking” were not checked.';
+      if (RETRY_STATUSES.includes(error.status) && failures < 3) {
+        failures += 1;  // CourtListener is busy: wait, then carry on by ourselves
+        for (let seconds = Math.min(Math.max(error.retryAfter || 60, 15), 90); seconds > 0; seconds -= 1) {
+          if (run !== state.run) return;
+          progress.textContent = error.message + ' Trying again in ' + seconds + ' s.';
+          await pause(1);
+        }
+        continue;
+      }
+      progress.textContent = error.message + ' Quotations still marked “checking” were not checked.';
       const retry = node('button', 'Check the rest again', 'text-button');
       retry.type = 'button';
       retry.addEventListener('click', checkPendingQuotes);
-      $('quote-progress').append(' ', retry);
+      progress.append(' ', retry);
       return;
+    } finally {
+      clearTimeout(slow);
     }
-    done += 1;
     state.report.summary = summarize(state.report.citations);
     paintReport();
   }
-  if (run === state.run) $('quote-progress').hidden = true;
+  if (run === state.run) progress.hidden = true;
 }
 
-function showReport(report) {
+function showReport(report, scroll = true) {
   state.report = report;
   state.argued = {};
   state.filter = report.summary.total && report.citations.some(attention) ? 'attention' : 'all';
@@ -436,6 +476,7 @@ function showReport(report) {
   $('report').hidden = false;
   $('quote-progress').hidden = true;
   paintReport();
+  if (!scroll) return;
   $('report').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   $('report-title').focus({ preventScroll: true });
 }
@@ -456,23 +497,61 @@ function paintReport() {
   if (state.exportUrl) URL.revokeObjectURL(state.exportUrl);
   state.exportUrl = URL.createObjectURL(new Blob([markdown(report)], { type: 'text/markdown' }));
   $('export').href = state.exportUrl;
+  $('export').download = 'courtroom-report-' + report.checked_at.slice(0, 10) + '.md';
+  const empty = !report.summary.total;
+  $('tally').hidden = empty;
+  document.querySelector('.filters').hidden = empty;
+  $('export').hidden = empty;
+  remember(report);
+}
+
+// The last report survives a reload or Back in this tab only (sessionStorage). Nothing leaves the browser.
+const SAVED = 'courtroom-last-report';
+function remember(report) {
+  try {
+    if (report.origin === 'live') sessionStorage.setItem(SAVED, JSON.stringify(report));
+  } catch { /* storage full or blocked: keep working without it */ }
+}
+
+function restore() {
+  try {
+    const report = JSON.parse(sessionStorage.getItem(SAVED) || 'null');
+    if (!report || !Array.isArray(report.citations)) return false;
+    if (!$('brief-text').value) $('brief-text').value = report.text;
+    updateCount();
+    showReport(report, false);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function reset() {
+  const checking = state.report && state.report.citations.some(citation => citation.pending_quotes.length);
+  if (checking && !confirm('Quotations are still being checked. Start a new check and drop this report?')) return;
   state.report = null;
   state.run += 1;
+  try { sessionStorage.removeItem(SAVED); } catch { /* ignore */ }
   $('report').hidden = true;
   $('intro').hidden = false;
-  $('brief-text').value = '';
   updateCount();
   status('');
   history.replaceState(null, '', '/app');
   $('brief-text').focus();
+  $('brief-text').select();  // the old brief stays until you paste over it
 }
 
 /* Wiring */
 
-$('brief-text').addEventListener('input', updateCount);
+$('brief-text').addEventListener('input', () => {
+  updateCount();
+  if ($('brief-status').classList.contains('error')) status('');
+});
+$('brief-text').addEventListener('paste', () => setTimeout(() => {
+  if ($('brief-text').value.length >= MAX_CHARS) {
+    status('The text stops at 64,000 characters (about 50 pages); anything past that was not pasted. Check the rest separately.');
+  }
+}));
 $('brief-form').addEventListener('submit', checkBrief);
 $('brief-file').addEventListener('change', event => takeFile(event.target.files[0]));
 $('run-sample').addEventListener('click', openSample);
@@ -500,4 +579,8 @@ const health = api('/api/health').then(info => {
   $('service-label').textContent = 'Offline';
 });
 
-if (location.hash === '#sample') health.finally(openSample);
+if (location.hash === '#sample') {
+  health.finally(openSample);
+} else if (restore()) {
+  health.then(() => { if (state.live && state.report) checkPendingQuotes(); });
+}

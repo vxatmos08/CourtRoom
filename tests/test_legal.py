@@ -25,10 +25,10 @@ class FakeCourtListener(CourtListener):
         super().__init__(httpx.AsyncClient(), 'test-token')
         self.items, self.texts, self.fetched, self.throttled = items, texts or {}, [], False
 
-    async def lookup(self, text):
+    async def lookup(self, text, deadline=None):
         return self.items
 
-    async def opinion(self, opinion):
+    async def opinion(self, opinion, deadline=None):
         if self.throttled:
             raise CourtListenerError('CourtListener rate limit reached; try again in a minute.', 429)
         self.fetched.append(opinion // 10)
@@ -49,6 +49,8 @@ def item(text, citation, status=200, clusters=(), normalized=None):
     ('See In re Air Crash Near Clarence Center, ', 'In re Air Crash Near Clarence Center'),
     ('no case name before this ', None),
     ('174 F.3d 366 (2d Cir. 1999). Martinez v. Delta Air Lines, Inc., ', 'Martinez v. Delta Air Lines, Inc.'),
+    ('The conduct violates Section 2. United States v. Microsoft Corp., ', 'United States v. Microsoft Corp.'),
+    ('That is barred by the Act. People v. Smith, ', 'People v. Smith'),
 ])
 def test_cited_name_reads_the_case_name_before_the_citation(text, expected):
     assert cited_name(text, 0, len(text)) == expected
@@ -269,3 +271,115 @@ async def test_pin_cites_and_parentheticals_do_not_leak_into_the_next_sentence()
                               item(text, '2 U.S. 2', clusters=[cluster(2, 'Gamma v. Delta', '1985-01-01')])])
     second = (await check_brief(text, fake, defer_quotes=True)).citations[1]
     assert second.proposition == 'An accident is unusual.'
+
+
+MARBURY = ('It is emphatically the province and duty of the judicial department to say what the law is. '
+           'Those who apply the rule to particular cases, must of necessity expound and interpret that rule.')
+
+
+def opinion(text):
+    return FetchResult(requested='x', url='x', status=FetchStatus.OK, text=text)
+
+
+@pytest.mark.parametrize('quote', [
+    'It is emphatically the province and duty of the [courts] to say what the law [is].',  # words replaced
+    '[i]t is emphatically the province and duty of the judicial department to say what the law is.',  # case changed
+    'those who apply the rule to particular cases, must of necessity expound and interpret that rule,',  # end comma
+    'It is emphatically the province . . . of the judicial department to say what the law is',
+])
+def test_ordinary_quotation_edits_are_verified(quote):
+    assert check_quote(quote, opinion(MARBURY)).verdict == 'VERIFIED'
+
+
+def test_nested_single_quotes_match_the_opinions_double_quotes():
+    text = 'The doctrine of “separate but equal” has no place in the field of public education.'
+    assert check_quote("The doctrine of ‘separate but equal’ has no place in the field of public education.",
+                       opinion(text)).verdict == 'VERIFIED'
+
+
+def test_fuzzy_matching_stays_fast_on_common_words():
+    import time
+    filler = ' '.join(['the of and to a in that is was he for it with as his on be at by'] * 1800)
+    quote = ' '.join(['the of and to a in that is was he'] * 10)
+    started = time.monotonic()
+    check_quote(quote, opinion(filler + ' ' + MARBURY))
+    assert time.monotonic() - started < 5
+
+
+async def test_duplicate_records_of_one_case_are_not_ambiguous():
+    text = 'Counsel is required. Gideon v. Wainwright, 372 U.S. 335 (1964).'
+    records = [cluster(1, 'Gideon v. Wainwright', '1963-03-18'), cluster(2, 'Gideon v. Wainwright', '1963-03-18')]
+    citation = (await check_brief(text, FakeCourtListener([item(text, '372 U.S. 335', 300, records)]), True)).citations[0]
+    assert citation.case is not None and citation.verdict == 'PROBLEM'  # the wrong year is no longer hidden
+    assert citation.year_check.verdict == 'MISMATCH'
+
+
+async def test_different_cases_sharing_a_citation_stay_ambiguous():
+    text = 'A point. Alpha v. Beta, 1 U.S. 1 (1999).'
+    records = [cluster(1, 'Gamma v. Delta'), cluster(2, 'Epsilon v. Zeta')]
+    citation = (await check_brief(text, FakeCourtListener([item(text, '1 U.S. 1', 300, records)]), True)).citations[0]
+    assert citation.case is None and citation.verdict == 'NEEDS REVIEW' and 'Gamma v. Delta' in citation.reasons[0]
+
+
+async def test_a_quotation_after_the_citation_in_the_same_sentence_is_checked():
+    text = ('In Alpha v. Beta, 1 U.S. 1 (1999), the Court held that "recovery is never available for any injury at all." '
+            'Gamma v. Delta, 2 U.S. 2 (1999), is different.')
+    fake = FakeCourtListener([item(text, '1 U.S. 1', clusters=[cluster(1, 'Alpha v. Beta')]),
+                              item(text, '2 U.S. 2', clusters=[cluster(2, 'Gamma v. Delta')])], texts={1: OPINION})
+    first, second = (await check_brief(text, fake)).citations
+    assert first.verdict == 'PROBLEM' and first.quotes[0].result.verdict == 'NOT FOUND'
+    assert second.quotes == [] and second.pending_quotes == []
+
+
+async def test_quotes_in_parentheticals_and_before_id_go_to_the_right_case():
+    text = ('Alpha v. Beta, 1 U.S. 1, 5 (1999) ("if not allowed under the Convention, is not available at all"). '
+            'And "the Convention addresses the carrier\'s liability for passenger injuries." Id. at 6. '
+            'Gamma v. Delta, 2 U.S. 2 (1999).')
+    fake = FakeCourtListener([item(text, '1 U.S. 1', clusters=[cluster(1, 'Alpha v. Beta')]),
+                              item(text, '2 U.S. 2', clusters=[cluster(2, 'Gamma v. Delta')])], texts={1: OPINION})
+    report = await check_brief(text, fake, True)
+    first, second = report.citations
+    assert len(first.pending_quotes) == 2 and second.pending_quotes == []
+    assert any('short-form' in warning for warning in report.warnings)
+
+
+async def test_quotes_under_a_wrong_case_name_are_listed_as_unchecked():
+    text = 'The rule is that "recovery is never available for any injury at all." Alpha v. Beta, 1 U.S. 1 (1999).'
+    fake = FakeCourtListener([item(text, '1 U.S. 1', clusters=[cluster(1, 'Omega v. Sigma')])])
+    citation = (await check_brief(text, fake, True)).citations[0]
+    assert citation.verdict == 'PROBLEM' and citation.unchecked_quotes and not citation.pending_quotes
+
+
+def test_long_gaps_between_citations_do_not_freeze_the_parser():
+    import time
+    from app.brief import groups_of
+    text = 'See 1 U.S. 1' + ' ' * 63_900 + 'x 2 U.S. 2'
+    started = time.monotonic()
+    groups_of([item(text, '1 U.S. 1'), item(text, '2 U.S. 2')], text)
+    assert time.monotonic() - started < 0.5
+
+
+@pytest.mark.parametrize('payload', [
+    b'PK\x03\x04' + b'\x00' * 60,  # a zip header with nothing behind it
+])
+def test_damaged_word_files_are_a_clear_error(payload):
+    with pytest.raises(DocumentError):
+        extract(UploadRequest(filename='brief.docx', content_base64=base64.b64encode(payload).decode()))
+
+
+def test_a_corrupted_word_entry_is_a_clear_error_not_a_crash():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('word/document.xml', '<w:document xmlns:w="x"><w:body/></w:document>' * 50)
+    data = bytearray(buffer.getvalue())
+    data[60] ^= 0xFF  # damage the compressed body so its checksum fails
+    with pytest.raises(DocumentError):
+        extract(UploadRequest(filename='brief.docx', content_base64=base64.b64encode(bytes(data)).decode()))
+
+
+def test_model_quotes_in_any_quotation_style_must_come_from_the_opinion():
+    context = 'The Convention addresses the carrier liability for passenger injuries.'
+    for prose in ('The court said ‘recovery is always available to every passenger’.',
+                  'The court said «recovery is always available to every passenger».'):
+        result = RoleResult(role='Prosecutor', mode='live', attempts=1, content=Argument(argument=prose))
+        assert validate_evidence(result, context).error
