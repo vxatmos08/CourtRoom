@@ -1,4 +1,4 @@
-// The one authored motion: strikes draw, then insertions appear. Without JS or with reduced motion, everything is already marked.
+// The one authored motion: strikes draw (the hero's insertion is shown at once), and sheet insertions appear after. Without JS or with reduced motion, everything is already marked.
 // ?still also skips it, for screenshots.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('still');
 if (!still && 'IntersectionObserver' in window) {

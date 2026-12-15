@@ -47,9 +47,8 @@
 .js [data-reveal] [data-strike] { transition: background-size 520ms var(--ease-out); }
 .js [data-reveal] [data-insert] { transition: opacity 200ms linear 420ms, clip-path 620ms var(--ease-out) 420ms; }
 .js .hero-title.pending .h-del { background-size: 0% 0.065em; }
-.js .hero-title.pending .h-ins { opacity: 0; clip-path: inset(0 100% 0 0); }
-.js .hero-title .h-del { transition: background-size 560ms var(--ease-out) 200ms; }
-.js .hero-title .h-ins { transition: opacity 160ms linear 700ms, clip-path 700ms var(--ease-out) 700ms; }
+/* "Check" is there from the first frame, so the headline never reads "Trust every case"; only the strike draws. */
+.js .hero-title .h-del { transition: background-size 480ms var(--ease-out); }
 
 /* Sections */
 .section { padding-block: var(--s9); border-top: 1px solid var(--rule); }
