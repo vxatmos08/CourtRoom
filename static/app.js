@@ -301,10 +301,7 @@ async function argue(citation, slot, button) {
   button.disabled = true;
   button.textContent = 'Arguing…';
   try {
-    const result = await api('/api/briefs/argue', 'POST', {
-      proposition: citation.proposition.slice(-4000), citation: citation.citation, cluster_id: citation.case.cluster_id,
-      quote_verdicts: citation.quotes.map(check => check.result.verdict),
-    });
+    const result = await api('/api/briefs/argue', 'POST', { citation });
     state.argued[citation.id] = result;
     slot.replaceChildren(...argument(result));
   } catch (error) {

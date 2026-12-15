@@ -129,6 +129,7 @@ class CitationReport(BaseModel):
     pending_quotes: list[Annotated[str, Field(max_length=1500)]] = Field(default_factory=list, max_length=6)
     unchecked_quotes: list[str] = Field(default_factory=list, max_length=6,
                                         description='Quotations not checked because the citation is for a different case.')
+    seal: str = Field(default='', max_length=64, description='Server signature. Send the citation back unchanged.')
     opinion_detail: str = ''
     verdict: CitationVerdict
     reasons: list[str] = Field(default_factory=list)
@@ -163,6 +164,10 @@ class ArgueRequest(InputModel):
     cluster_id: int = Field(ge=1)
     quote_verdicts: list[Literal['VERIFIED', 'PARAPHRASED', 'NOT FOUND', 'SOURCE UNREACHABLE']] = Field(
         default_factory=list, max_length=12)
+
+
+class ArgueInput(InputModel):
+    citation: CitationReport = Field(description='One citation exactly as /check or /quotes returned it.')
 
 
 class Argument(InputModel):

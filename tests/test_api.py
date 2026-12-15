@@ -51,8 +51,8 @@ async def test_extract_returns_text_and_rejects_unknown_types(client):
 async def test_review_without_model_key_is_refused_plainly(client):
     app.state.adapter.settings.deepseek_api_key = app.state.adapter.settings.openai_api_key = \
         type(app.state.adapter.settings.deepseek_api_key)('')
-    response = await client.post('/api/briefs/argue', json={
-        'proposition': 'The treaty bars local claims entirely.', 'citation': '525 U.S. 155', 'cluster_id': 1})
+    citation = (await client.get('/api/briefs/sample')).json()['citations'][0]
+    response = await client.post('/api/briefs/argue', json={'citation': citation})
     assert response.status_code == 503 and 'model key' in response.json()['detail']
 
 
@@ -106,3 +106,14 @@ async def test_quotes_needs_a_pending_quotation_and_caps_opinions(client):
     citation['pending_quotes'] = ['a quotation that is long enough']
     citation['case']['opinion_ids'] = list(range(1, 50))
     assert (await client.post('/api/briefs/quotes', json={'citation': citation})).status_code == 422
+
+
+async def test_a_citation_edited_after_the_check_is_refused(client):
+    citation = (await client.get('/api/briefs/sample')).json()['citations'][1]  # C2: a misquotation
+    assert citation['seal'] and citation['verdict'] == 'PROBLEM'
+    untouched = await client.post('/api/briefs/quotes', json={'citation': citation})
+    assert untouched.status_code == 422 and 'no quotations waiting' in untouched.json()['detail']
+    for change in ({'verdict': 'CHECKS OUT'}, {'pending_quotes': ['a quotation that was never in the brief']},
+                   {'case': {**citation['case'], 'opinion_ids': [1, 2, 3]}}):
+        forged = await client.post('/api/briefs/quotes', json={'citation': {**citation, **change}})
+        assert forged.status_code == 422 and 'changed after CourtRoom checked it' in forged.json()['detail']

@@ -74,11 +74,19 @@ provider only if you ask for an argued review.
 
 | Endpoint | Body | Result |
 | --- | --- | --- |
-| `POST /api/briefs/check` | `{"text": "…"}` | One entry per citation with lookup, name, year and quote checks, verdict and reasons |
+| `POST /api/briefs/check` | `{"text": "…", "defer_quotes": false}` | One entry per citation with lookup, name, year and quote checks, verdict and reasons. With `defer_quotes: true` it returns at once and leaves quotations in `pending_quotes` |
+| `POST /api/briefs/quotes` | `{"citation": {…}}` | Checks one citation's `pending_quotes` against its opinion |
 | `POST /api/briefs/extract` | `{"filename": "brief.pdf", "content_base64": "…"}` | Plain text from a PDF, Word or text file |
-| `POST /api/briefs/argue` | `{"proposition": "…", "citation": "…", "cluster_id": 123, "quote_verdicts": []}` | Prosecutor, Defender and Judge, with a ruling constrained by code |
+| `POST /api/briefs/argue` | `{"citation": {…}}` | Prosecutor, Defender and Judge, with a ruling constrained by code |
 | `GET /api/briefs/sample` | | The recorded sample report |
 | `GET /api/health` | | Which services are configured, without revealing keys |
+
+`/quotes` and `/argue` take one citation exactly as `/check` returned it. Each citation carries a `seal`, a
+signature made with a server-side key; a citation changed in any way is refused. Set `SIGNING_KEY` to choose the
+key; otherwise it is derived from `COURTLISTENER_API_TOKEN`.
+
+CourtListener allows 5 requests a minute per token, shared by every visitor; each visitor is also limited
+to a few checks a minute.
 
 Schemas are at `/openapi.json`.
 
