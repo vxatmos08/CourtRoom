@@ -1,0 +1,542 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T13:59:06+00:00",
+  "title": "Design System: CourtRoom",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk Grey",
+        "canonical": "#eef0f3",
+        "oklch": "oklch(95.4% 0.005 258.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#434547",
+          "#646669",
+          "#87898c",
+          "#acaeb1",
+          "#cfd1d4",
+          "#edeff2"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "margin-pane": {
+        "role": "neutral",
+        "displayName": "Margin Pane",
+        "canonical": "#f6f7f9",
+        "oklch": "oklch(97.6% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#444547",
+          "#656668",
+          "#88898b",
+          "#adaeb0",
+          "#d0d1d3",
+          "#edeef0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14171c",
+        "oklch": "oklch(20.4% 0.011 260.7)",
+        "tonalRamp": [
+          "#090b10",
+          "#23272c",
+          "#42454b",
+          "#62666d",
+          "#858990",
+          "#aaaeb5",
+          "#cdd1d8",
+          "#eaeff6"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink, Secondary",
+        "canonical": "#464d5a",
+        "oklch": "oklch(41.9% 0.024 262.9)",
+        "tonalRamp": [
+          "#080b11",
+          "#222730",
+          "#3f4551",
+          "#606672",
+          "#848994",
+          "#aaaeb6",
+          "#ced1d7",
+          "#eceef3"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink, Tertiary",
+        "canonical": "#596070",
+        "oklch": "oklch(48.9% 0.027 266.7)",
+        "tonalRamp": [
+          "#080b11",
+          "#222630",
+          "#3f4552",
+          "#5f6676",
+          "#838997",
+          "#a9aeb9",
+          "#cdd1da",
+          "#ebeef5"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#e0e3e8",
+        "oklch": "oklch(91.5% 0.008 260.7)",
+        "tonalRamp": [
+          "#090b0e",
+          "#24272a",
+          "#434549",
+          "#64666a",
+          "#86898e",
+          "#abaeb3",
+          "#ced1d6",
+          "#eceff4"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule, Strong",
+        "canonical": "#c7ccd4",
+        "oklch": "oklch(84.4% 0.012 259.8)",
+        "tonalRamp": [
+          "#080b10",
+          "#23272d",
+          "#41454c",
+          "#62666d",
+          "#858991",
+          "#a9aeb6",
+          "#ccd1d9",
+          "#eaeff7"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#868e9b",
+        "oklch": "oklch(64.4% 0.022 260.2)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24272c",
+          "#41454d",
+          "#606670",
+          "#828a96",
+          "#a7aeba",
+          "#cbd1db",
+          "#eaeff7"
+        ]
+      },
+      "blue": {
+        "role": "primary",
+        "displayName": "Redline Blue",
+        "canonical": "#1f43d6",
+        "oklch": "oklch(46.8% 0.226 266.0)",
+        "tonalRamp": [
+          "#010037",
+          "#060f74",
+          "#132fae",
+          "#2c55dd",
+          "#5781f2",
+          "#88abfe",
+          "#bcd1fe",
+          "#e7efff"
+        ]
+      },
+      "blue-deep": {
+        "role": "primary",
+        "displayName": "Redline Blue, Pressed",
+        "canonical": "#16329f",
+        "oklch": "oklch(38.0% 0.178 266.0)",
+        "tonalRamp": [
+          "#010035",
+          "#06146e",
+          "#1936a1",
+          "#3e5fb9",
+          "#6886cf",
+          "#94ade5",
+          "#bfd1f8",
+          "#e8effe"
+        ]
+      },
+      "blue-wash": {
+        "role": "primary",
+        "displayName": "Kept Passage Wash",
+        "canonical": "#e8edfc",
+        "oklch": "oklch(94.7% 0.021 271.2)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#444548",
+          "#64666b",
+          "#868990",
+          "#aaaeb8",
+          "#ccd1dd",
+          "#e9eefd"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Strike Red",
+        "canonical": "#b8231a",
+        "oklch": "oklch(50.8% 0.186 29.1)",
+        "tonalRamp": [
+          "#200000",
+          "#4e0403",
+          "#850705",
+          "#b9241b",
+          "#d65e50",
+          "#f28f80",
+          "#fec0b6",
+          "#fee9e5"
+        ]
+      },
+      "red-wash": {
+        "role": "secondary",
+        "displayName": "Strike Wash",
+        "canonical": "#fbebe9",
+        "oklch": "oklch(95.2% 0.018 26.1)",
+        "tonalRamp": [
+          "#120807",
+          "#2f2322",
+          "#4e4240",
+          "#706261",
+          "#948584",
+          "#b9aaa8",
+          "#dccdcb",
+          "#faeae8"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Verified Green",
+        "canonical": "#12703f",
+        "oklch": "oklch(48.1% 0.114 154.2)",
+        "tonalRamp": [
+          "#001004",
+          "#003016",
+          "#0c532d",
+          "#257848",
+          "#5b9970",
+          "#8bbc9a",
+          "#b7dcc1",
+          "#dbf7e3"
+        ]
+      },
+      "green-wash": {
+        "role": "tertiary",
+        "displayName": "Verified Wash",
+        "canonical": "#e5f2ea",
+        "oklch": "oklch(94.9% 0.017 159.1)",
+        "tonalRamp": [
+          "#050d09",
+          "#1f2923",
+          "#3d4842",
+          "#5e6962",
+          "#818d85",
+          "#a5b1aa",
+          "#c8d5cd",
+          "#e5f2ea"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Unknown Amber",
+        "canonical": "#8a5600",
+        "oklch": "oklch(50.0% 0.109 69.6)",
+        "tonalRamp": [
+          "#150700",
+          "#382001",
+          "#613b00",
+          "#8d590a",
+          "#ac7f4b",
+          "#cba77d",
+          "#e9cbac",
+          "#feebd7"
+        ]
+      },
+      "amber-wash": {
+        "role": "tertiary",
+        "displayName": "Unknown Wash",
+        "canonical": "#fbf0d9",
+        "oklch": "oklch(95.8% 0.032 85.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272624",
+          "#474541",
+          "#69665e",
+          "#8e897d",
+          "#b5ad9e",
+          "#d9d0bd",
+          "#f8edd7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The redlined landing headline and the closing headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section titles and workspace screen titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sheet, case, desk and panel titles."
+      },
+      "claim": {
+        "displayName": "Claim",
+        "purpose": "The claim under review, in a marked-up claim row."
+      },
+      "quote": {
+        "displayName": "Quote",
+        "purpose": "Cited quotations (italic) and source passages."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface prose and ledes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, tabs, chips and nav."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Status tags, docket numbers, URLs, offsets, comment authors, code."
+      },
+      "tally": {
+        "displayName": "Tally",
+        "purpose": "Tabular counts in the case tally and evaluation numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "0 1px 1px rgb(20 23 28 / 4%), 0 12px 32px -16px rgb(20 23 28 / 18%)",
+        "purpose": "The one lift: document sheets, the search box, the lone landing result card and code figure."
+      },
+      {
+        "name": "search-focus",
+        "value": "var(--lift), 0 0 0 1px var(--blue)",
+        "purpose": "Workspace search box with focus inside."
+      },
+      {
+        "name": "active-underline",
+        "value": "inset 0 -2px 0 var(--blue)",
+        "purpose": "Selected tab and current page; a rule, not a lift."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All transitions and the redline reveal."
+      },
+      {
+        "name": "strike-draw",
+        "value": "background-size 520ms ease-out (headline 560ms, 200ms delay)",
+        "purpose": "Deletion strike draws left to right on reveal."
+      },
+      {
+        "name": "insert-reveal",
+        "value": "clip-path 620ms ease-out + opacity 200ms linear, both delayed 420ms (headline 700ms / 700ms)",
+        "purpose": "Insertion revealed left to right after the strike. Skipped by prefers-reduced-motion and ?still."
+      },
+      {
+        "name": "control-state",
+        "value": "160ms ease-out on color, background-color, border-color; switch knob 180ms",
+        "purpose": "Interface state changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack-sm",
+        "value": "560px"
+      },
+      {
+        "name": "compact",
+        "value": "640px"
+      },
+      {
+        "name": "nav",
+        "value": "720px"
+      },
+      {
+        "name": "landing-stack",
+        "value": "900px"
+      },
+      {
+        "name": "workspace-stack",
+        "value": "960px"
+      },
+      {
+        "name": "claim-stack",
+        "value": "1180px"
+      },
+      {
+        "name": "page",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one blue action in view, e.g. Check sources.",
+      "html": "<button class=\"ds-btn ds-primary\">Check sources <svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8h10M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid var(--edge);border-radius:var(--radius);background:var(--sheet);color:var(--ink);font:500 0.9375rem/1.2 var(--ui);cursor:pointer;transition:background-color 160ms var(--ease-out),border-color 160ms var(--ease-out),color 160ms var(--ease-out)}.ds-btn:hover{background:var(--margin-pane);border-color:var(--ink-2)}.ds-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.ds-icon{width:16px;height:16px}.ds-primary{background:var(--blue);border-color:var(--blue);color:#fff}.ds-primary:hover{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White slab with an edge border for every other action.",
+      "html": "<button class=\"ds-btn\">Run the sample case</button>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid var(--edge);border-radius:var(--radius);background:var(--sheet);color:var(--ink);font:500 0.9375rem/1.2 var(--ui);cursor:pointer;transition:background-color 160ms var(--ease-out),border-color 160ms var(--ease-out),color 160ms var(--ease-out)}.ds-btn:hover{background:var(--margin-pane);border-color:var(--ink-2)}.ds-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.ds-icon{width:16px;height:16px}"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "text-button",
+      "description": "Underlined blue text action, 44px tall.",
+      "html": "<button class=\"ds-tb\">Use this passage</button>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-tb{min-height:44px;padding:0 2px;border:0;background:none;color:var(--blue);font:500 0.9375rem var(--ui);text-decoration:underline 1px;text-underline-offset:0.2em;cursor:pointer}.ds-tb:hover{color:var(--blue-deep);text-decoration-thickness:2px}.ds-tb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}"
+    },
+    {
+      "name": "Search Box",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The working search field: sheet panel, borderless textarea, ruled action row.",
+      "html": "<form class=\"ds-ask\"><textarea rows=\"2\" placeholder=\"Ask a research question, or paste an AI answer with its citations\"></textarea><div class=\"ds-row\"><p>Searches OpenAlex and Crossref.</p><button type=\"button\" class=\"ds-btn ds-primary\">Check sources <svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8h10M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></div></form>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid var(--edge);border-radius:var(--radius);background:var(--sheet);color:var(--ink);font:500 0.9375rem/1.2 var(--ui);cursor:pointer;transition:background-color 160ms var(--ease-out),border-color 160ms var(--ease-out),color 160ms var(--ease-out)}.ds-btn:hover{background:var(--margin-pane);border-color:var(--ink-2)}.ds-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.ds-icon{width:16px;height:16px}.ds-primary{background:var(--blue);border-color:var(--blue);color:#fff}.ds-primary:hover{background:var(--blue-deep)}.ds-ask{max-width:880px;padding:12px;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:var(--radius);box-shadow:var(--lift)}.ds-ask:focus-within{border-color:var(--blue)}.ds-ask textarea{width:100%;min-height:56px;padding:8px 8px 0;border:0;font:400 1.125rem/1.5 var(--ui);color:var(--ink);resize:none;caret-color:var(--blue);box-sizing:border-box}.ds-ask textarea:focus{outline:none}.ds-ask textarea::placeholder{color:var(--ink-3)}.ds-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0 0 8px;border-top:1px solid var(--rule)}.ds-row p{margin:0;color:var(--ink-3);font:400 0.875rem var(--ui)}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Sticky desk-grey bar with wordmark, ink-2 links, blue current-page underline.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-wm\">CourtRoom</span><a href=\"#\">How it works</a><a href=\"#\" aria-current=\"page\">Sources</a><a href=\"#\">API</a></nav>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-nav{display:flex;align-items:center;gap:4px;min-height:64px;padding:0 16px;background:rgb(238 240 243 / 92%);border-bottom:1px solid var(--rule);font-family:var(--ui)}.ds-wm{margin-right:auto;color:var(--ink);font:600 1.125rem/1 var(--ui);letter-spacing:-0.015em}.ds-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink-2);font-size:0.9375rem;text-decoration:none;border-radius:var(--radius)}.ds-nav a:hover{color:var(--ink);background:rgb(20 23 28 / 5%)}.ds-nav a[aria-current=\"page\"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--blue);border-radius:0}.ds-nav a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}"
+    },
+    {
+      "name": "Status Tags",
+      "kind": "chip",
+      "refersTo": "tag-good",
+      "description": "Glyph + exact status word + colour, in mono.",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-tag ds-good\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8.5 6.5 12 13 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Verified</span><span class=\"ds-tag ds-warn\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 6.25c1.6-1.4 3.1-1.4 5 0s3.4 1.4 5 0M3 10.25c1.6-1.4 3.1-1.4 5 0s3.4 1.4 5 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>Paraphrased</span><span class=\"ds-tag ds-bad\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"/></svg>Not found</span><span class=\"ds-tag ds-warn\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M5.75 6a2.25 2.25 0 1 1 3.4 1.94C8.43 8.36 8 8.9 8 9.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"12.6\" r=\"1.05\" fill=\"currentColor\"/></svg>Source unreachable</span></div>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-tag{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:2px 9px 2px 7px;border:1px solid currentColor;border-radius:var(--radius);font:500 0.8125rem/1.3 var(--mono);white-space:nowrap}.ds-tag .ds-icon{width:1em;height:1em}.ds-good{color:var(--green);background:var(--green-wash)}.ds-bad{color:var(--red);background:var(--red-wash)}.ds-warn{color:var(--amber);background:var(--amber-wash)}"
+    },
+    {
+      "name": "Preset Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Outlined preset question in the workspace.",
+      "html": "<button class=\"ds-chip\">Does screen time harm sleep?</button>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-chip{min-height:36px;padding:0 14px;border:1px solid var(--rule-strong);border-radius:var(--radius);background:transparent;color:var(--ink-2);font:400 0.9375rem var(--ui);cursor:pointer}.ds-chip:hover{border-color:var(--ink-2);color:var(--ink);background:var(--sheet)}.ds-chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}"
+    },
+    {
+      "name": "Redline Marks",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The state vocabulary: strike, insertion, wave, dots, kept wash.",
+      "html": "<p class=\"ds-doc\"><span class=\"ds-del\">Trust</span> <span class=\"ds-ins\">Put</span> your citations <span class=\"ds-ins\">on trial</span>. <span class=\"ds-wave\">similar wording</span>, <span class=\"ds-dots\">doi.org/10.0000/x</span>, “<span class=\"ds-kept\">may depend on study power and bias</span>”.</p>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-doc{margin:0;color:var(--ink);font:400 1.375rem/1.5 var(--doc)}.ds-del{color:var(--red);background:linear-gradient(currentColor,currentColor) no-repeat 0 57%/100% 0.09em;box-decoration-break:clone}.ds-ins{color:var(--blue);text-decoration:underline double 0.06em;text-underline-offset:0.16em;text-decoration-skip-ink:none}.ds-wave{text-decoration:underline wavy var(--amber) 0.06em;text-underline-offset:0.22em}.ds-dots{text-decoration:underline dotted var(--amber) 0.12em;text-underline-offset:0.22em}.ds-kept{background:var(--blue-wash);padding:0 0.08em}"
+    },
+    {
+      "name": "Marked-up Claim",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "A claim row on a sheet: docket, change bar, claim, quote, margin pane of signed comments.",
+      "html": "<article class=\"ds-sheet\"><div class=\"ds-claim\"><div class=\"ds-text\"><p class=\"ds-docket\">CR-02</p><p class=\"ds-cl\">Most published research findings are false.</p><blockquote class=\"ds-cited\">“<span class=\"ds-del\">Most claimed research findings are certainly false.</span>”</blockquote></div><div class=\"ds-pane\"><div class=\"ds-comment\"><p class=\"ds-author\">Code</p><p><span class=\"ds-tag ds-bad\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"/></svg>Not found</span> These words are not in the source text.</p></div><div class=\"ds-comment\"><p class=\"ds-author\">Judge</p><p><span class=\"ds-tag ds-bad\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"/></svg>Miscited</span> Set by code.</p></div></div></div></article>",
+      "css": "@font-face{font-family:\"STIX Two Text\";src:url(\"/static/fonts/stix-two-text-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"STIX Two Text\";font-style:italic;src:url(\"/static/fonts/stix-two-text-italic-latin.woff2\") format(\"woff2\");font-weight:400 700}@font-face{font-family:\"Geist\";src:url(\"/static/fonts/geist-latin.woff2\") format(\"woff2\");font-weight:100 900}@font-face{font-family:\"Geist Mono\";src:url(\"/static/fonts/geist-mono-latin.woff2\") format(\"woff2\");font-weight:100 900}:host{--desk:#eef0f3;--sheet:#fff;--margin-pane:#f6f7f9;--ink:#14171c;--ink-2:#464d5a;--ink-3:#596070;--rule:#e0e3e8;--rule-strong:#c7ccd4;--edge:#868e9b;--blue:#1f43d6;--blue-deep:#16329f;--blue-wash:#e8edfc;--red:#b8231a;--red-wash:#fbebe9;--green:#12703f;--green-wash:#e5f2ea;--amber:#8a5600;--amber-wash:#fbf0d9;--doc:\"STIX Two Text\",\"Times New Roman\",serif;--ui:\"Geist\",system-ui,sans-serif;--mono:\"Geist Mono\",ui-monospace,Consolas,monospace;--radius:4px;--lift:0 1px 1px rgb(20 23 28 / 4%),0 12px 32px -16px rgb(20 23 28 / 18%);--ease-out:cubic-bezier(0.16,1,0.3,1)}.ds-tag{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:2px 9px 2px 7px;border:1px solid currentColor;border-radius:var(--radius);font:500 0.8125rem/1.3 var(--mono);white-space:nowrap}.ds-tag .ds-icon{width:1em;height:1em}.ds-good{color:var(--green);background:var(--green-wash)}.ds-bad{color:var(--red);background:var(--red-wash)}.ds-warn{color:var(--amber);background:var(--amber-wash)}.ds-del{color:var(--red);background:linear-gradient(currentColor,currentColor) no-repeat 0 57%/100% 0.09em;box-decoration-break:clone}.ds-ins{color:var(--blue);text-decoration:underline double 0.06em;text-underline-offset:0.16em;text-decoration-skip-ink:none}.ds-wave{text-decoration:underline wavy var(--amber) 0.06em;text-underline-offset:0.22em}.ds-dots{text-decoration:underline dotted var(--amber) 0.12em;text-underline-offset:0.22em}.ds-kept{background:var(--blue-wash);padding:0 0.08em}.ds-sheet{background:var(--sheet);border:1px solid var(--rule);box-shadow:var(--lift)}.ds-claim{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px)}.ds-text{position:relative;padding:24px 32px 32px 48px}.ds-text::before{content:\"\";position:absolute;left:20px;top:24px;bottom:32px;width:2px;background:var(--ink)}.ds-docket{margin:0 0 8px;color:var(--ink-3);font:400 0.8125rem var(--mono)}.ds-cl{margin:0;color:var(--ink);font:400 1.25rem/1.5 var(--doc)}.ds-cited{margin:12px 0 0;color:var(--ink-2);font:italic 400 1.0625rem/1.55 var(--doc)}.ds-pane{display:grid;align-content:start;gap:12px;padding:24px;background:var(--margin-pane);border-left:1px solid var(--rule)}.ds-comment{display:grid;gap:6px;padding:12px 16px;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:var(--radius);color:var(--ink-2);font:400 0.9375rem/1.5 var(--ui)}.ds-comment p{margin:0}.ds-author{color:var(--ink);font:500 0.75rem var(--mono)}.ds-comment .ds-tag{display:flex;width:fit-content;margin-bottom:6px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Redline",
+    "overview": "A citation check is a tracked-changes review. The AI's claim is the draft, the source is the controlling text, and CourtRoom marks the draft up: struck where the source does not say it, inserted where the source supports a narrower wording, with comments in the margin signed by whoever made them (Code, Prosecutor, Defender, Judge). Every surface is a white document sheet lying on a cool grey desk, set in near-black ink, with redline blue and strike red as the only marking colours.\n\nThe system is quiet and exact. Sheets are square, divided by 1px rules, and lifted off the desk by one soft shadow; nothing else floats. Three type voices keep provenance legible: a book serif for whatever a document says, a neutral sans for the interface, and a monospace for anything code measured. State is carried by the form of a mark (a strike, an underline, a wave, dots, a blue wash), and colour only confirms it, so the redline reads in greyscale.\n\nThe landing page shows the redline once at full scale (a redlined headline, then one AI answer marked up claim by claim); the workspace applies the same sheet, marks and margin to live results, at working density.",
+    "keyCharacteristics": [
+      "Cool grey desk, white square sheets, one soft lift.",
+      "Blue inserts and acts; red strikes; green and amber speak only for status.",
+      "STIX Two Text for documents, Geist for interface, Geist Mono for measurements.",
+      "Marks carry state; colour confirms.",
+      "Change bars in the left margin of marked-up claims; comment balloons in a right margin pane, signed by author.",
+      "Docket numbers (CR-01, CR-02...) on every claim.",
+      "One authored motion: the strike draws, then the insertion is revealed."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Blue and red are marking inks. Blue means \"the source supports this\" or \"act here\"; red means \"the source does not say this\". Neither is decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Reserve Rule",
+        "body": "Green and amber appear only to report a status (a tag, a tally icon, a provider dot, a notice). They never fill a surface or style a heading.",
+        "section": "colors"
+      },
+      {
+        "name": "The Greyscale Test",
+        "body": "Every state must still read with colour removed: the strike, underline, wave, dots, wash, glyph and exact status word do the work.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Voices Rule",
+        "body": "STIX Two Text is for what a document says (claims, quotes, source text, titles). Geist is for what the interface says. Geist Mono is for what code measured: docket numbers, offsets, URLs, tallies, status tags, comment authors. Never swap them for effect.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase, no tracked-out labels. Mono labels sit at zero letter-spacing in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Only a sheet lifts off the desk, and always by the same shadow. Comment balloons, chips, tags and cards inside a sheet stay flat with a 1px border.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** lay every document surface as a white square sheet on the desk grey, lifted by the one sheet shadow.",
+      "**Do** draw state as a mark (strike, double underline, wave, dots, wash) and let colour confirm it; check every state in greyscale, and give each strike, insertion and dotted address its hidden spoken label.",
+      "**Do** pair every status colour with its glyph and the product's exact status word (Verified, Paraphrased, Not found, Source unreachable; supported, partially supported, unsupported, miscited).",
+      "**Do** set claims, quotes and source text in STIX Two Text, interface in Geist, and every measured value (dockets, offsets, URLs, tallies, tags, authors) in Geist Mono.",
+      "**Do** give every claim a CR-NN docket number and sign every margin comment with its author.",
+      "**Do** draw a change bar only beside a claim that was marked up.",
+      "**Do** keep one primary blue button per view and 44px targets.",
+      "**Do** keep the redline reveal the only authored motion, and keep it skippable by reduced motion and `?still`."
+    ],
+    "donts": [
+      "**Don't** use green or amber outside a status report, or blue and red as decoration.",
+      "**Don't** round sheets or cards; the 4px radius is for controls, tags and comment balloons.",
+      "**Don't** add shadows beyond the sheet lift, or lift anything that sits inside a sheet.",
+      "**Don't** set uppercase or letter-spaced labels; mono stays sentence case at zero tracking.",
+      "**Don't** put interface chrome in the serif or document text in the sans.",
+      "**Don't** show a change bar on an unchanged claim, or a status by colour alone.",
+      "**Don't** mark an insertion with a single underline; single underlines belong to links."
+    ]
+  }
+}

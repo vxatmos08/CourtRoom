@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef0f3">
+  <title>CourtRoom · Check a brief</title>
+  <meta name="description" content="Paste or upload a brief. Every case citation is checked against CourtListener: the case exists, the name and year match, and the quoted words are in the opinion.">
+  <link rel="icon" href="/static/icons.svg#mark" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/base.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the checker</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="/"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mark"/></svg>CourtRoom</a>
+      <nav class="topnav views" aria-label="Main">
+        <a href="/app" aria-current="page">Check a brief</a>
+        <a href="/#how">How it works</a>
+      </nav>
+      <div class="utility">
+        <span id="service" class="provider" data-state="pending" role="status"><span class="provider-dot" aria-hidden="true"></span><span id="service-label">Connecting</span></span>
+        <a class="docs-link optional" href="/docs">API docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="console" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="console-title"><span class="visually-hidden">Check every case before you file it.</span><span aria-hidden="true">Check every case before you <span class="rl-del">trust</span> <span class="rl-ins">file</span> it.</span></h1>
+      <form id="brief-form" class="ask" novalidate>
+        <label for="brief-text" class="visually-hidden">Brief, motion or memo text</label>
+        <textarea id="brief-text" rows="7" maxlength="64000" aria-describedby="brief-help brief-count" placeholder="Paste a brief, motion or memo. Every case citation in it gets checked."></textarea>
+        <div class="ask-row">
+          <label class="button file-pick" for="brief-file"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#upload"/></svg>Upload PDF or Word</label>
+          <input id="brief-file" class="visually-hidden" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+          <p id="brief-help" class="ask-hint">Up to 64,000 characters, about 50 pages. Files up to 3 MB.</p>
+          <span id="brief-count" class="ask-count mono num">0 / 64,000</span>
+          <button id="check-brief" class="button primary" type="submit">Check citations</button>
+        </div>
+      </form>
+      <p class="privacy meta">The text goes to <a href="https://www.courtlistener.com/" target="_blank" rel="noopener noreferrer">CourtListener</a>, Free Law Project’s public case-law database, to find and look up the citations. CourtRoom stores nothing.</p>
+      <p id="brief-status" class="status-text" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="intro" class="sheet intro" aria-labelledby="intro-title">
+      <div class="intro-text">
+        <h2 id="intro-title" class="intro-lede">Each citation gets four checks, in code.</h2>
+        <ol class="intro-checks">
+          <li><strong>The case exists</strong> at that volume, reporter and page.</li>
+          <li><strong>The name matches</strong> the case actually reported there.</li>
+          <li><strong>The year matches</strong> the decision date.</li>
+          <li><strong>Quoted words appear</strong> in the opinion.</li>
+        </ol>
+        <button class="text-button" id="run-sample" type="button">Open the sample brief</button>
+      </div>
+      <ol class="empty-legend" aria-label="How results are marked">
+        <li><span class="rl-kept">washed</span> quotation found in the opinion</li>
+        <li><span class="rl-del">struck</span> wrong, invented or not found</li>
+        <li><span class="rl-ins">inserted</span> what the record says instead</li>
+        <li><span class="rl-wave">wavy</span> could not be confirmed; check by hand</li>
+      </ol>
+    </section>
+
+    <section id="report" class="sheet report" aria-labelledby="report-title" hidden>
+      <header class="case-head">
+        <h2 id="report-title" class="case-title" tabindex="-1">Report</h2>
+        <div class="row"><a id="export" class="button" download="courtroom-report.md">Download report</a><button id="new-check" class="button" type="button">New check</button></div>
+      </header>
+      <div class="case-summary">
+        <p id="report-headline" class="case-headline"></p>
+        <p id="report-meta" class="case-meta"></p>
+        <dl id="tally" class="tally"></dl>
+      </div>
+      <div id="notices" class="case-notices"></div>
+      <p id="quote-progress" class="quote-progress" role="status" aria-live="polite" hidden></p>
+      <div class="filters" role="group" aria-label="Show citations">
+        <button id="show-attention" class="chip" type="button" aria-pressed="true">Needs attention</button>
+        <button id="show-all" class="chip" type="button" aria-pressed="false">All citations</button>
+      </div>
+      <ol id="findings" class="trial-list"></ol>
+      <p id="findings-empty" class="findings-empty meta" hidden>Nothing needs attention. Every citation checks out.</p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>CourtRoom · case data from <a href="https://free.law/" target="_blank" rel="noopener noreferrer">Free Law Project</a></span><span class="spacer"></span><a href="/">About</a><a href="https://github.com/vxatmos08/CourtRoom">GitHub</a><a href="/docs">API docs</a></footer>
+</body>
+</html>
